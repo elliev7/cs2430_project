@@ -1,0 +1,497 @@
+"""
+kvoffload.py -- host-memory KV offload for DFlash's Transformers backend.
+
+How it plugs in: dflash.model.dflash_generate builds its two caches through the
+module-level helper `_make_cache(config)`. `install()` swaps that helper so the
+*target* (verifier) cache becomes one of the arms below, while the drafter
+cache stays a stock on-GPU DynamicCache. No edits to the DFlash repo.
+
+Arms
+  hbm         stock DynamicCache, everything in HBM (baseline)
+  hf_offload  transformers' built-in offloading DynamicCache: every forward
+              streams each layer's full KV in (H2D) AND back out (D2H),
+              including the speculative block that is later rejected
+  ondemand    our cache with 1 staging slot, no phase prefetch: each offloaded
+              layer's prefix is fetched when the layer needs it (stall)
+  ours        our cache with N staging slots (layer-ahead pipelining) plus
+              phase-aware prefetch: the first N layers are fetched at the
+              verify->draft boundary, overlapping the drafter's forward
+
+What "ours" does differently from hf_offload
+  * Canonical copy of the accepted prefix lives in pinned host memory and is
+    append-only, so old tokens are never written back again.
+  * New KV (the 16-token speculative block) lands in a small GPU tail.
+    DFlash's crop() trims rejected tokens from that tail, so rejected KV never
+    crosses the link (writeback suppression). Only accepted tokens beyond
+    `tail_keep` are flushed D2H, in chunks of >= `flush_chunk`.
+  * The GPU holds `num_slots` reusable staging buffers instead of one buffer
+    per layer, so the KV footprint in HBM is ~num_slots/num_layers of HBM-only.
+  * `resident_layers` keeps the first R layers fully in HBM: this is the
+    offload-fraction knob for the break-even sweep.
+
+Limitations (fine for a midterm prototype, say so in the report)
+  * Batch size 1 and full-attention models only (Qwen3, Llama), which is what
+    DFlash's Transformers loop supports anyway.
+  * Host buffers are preallocated to `max_len` tokens per layer.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import dataclasses
+
+import torch
+from transformers import DynamicCache
+from transformers.cache_utils import Cache, DynamicLayer
+
+ARMS = ("hbm", "hf_offload", "ondemand", "ours")
+
+
+# ---------------------------------------------------------------------------
+# Stats
+# ---------------------------------------------------------------------------
+
+@dataclasses.dataclass
+class OffloadStats:
+    h2d_bytes: int = 0
+    d2h_bytes: int = 0
+    h2d_copies: int = 0
+    d2h_copies: int = 0
+    suppressed_bytes: int = 0  # rejected KV that never crossed the link
+    boundaries: int = 0        # number of crop() calls (~ verify steps + 1)
+
+    def reset(self):
+        for f in dataclasses.fields(self):
+            setattr(self, f.name, 0)
+
+    def as_dict(self):
+        return dataclasses.asdict(self)
+
+
+def _nbytes(t: torch.Tensor) -> int:
+    return t.numel() * t.element_size()
+
+
+def _stream_ctx(stream):
+    return torch.cuda.stream(stream) if stream is not None else contextlib.nullcontext()
+
+
+# Pinned host buffers and GPU staging slots are pooled across generate() calls,
+# because cudaHostAlloc of several GB per prompt is slow. Generations run one
+# at a time, and every cache synchronizes before reusing the pool.
+_POOL: dict = {}
+
+
+def free_pool():
+    _POOL.clear()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def _pooled(key, factory):
+    buf = _POOL.get(key)
+    if buf is None:
+        buf = factory()
+        _POOL[key] = buf
+    return buf
+
+
+def _kv_geometry(config):
+    cfg = config.get_text_config(decoder=True)
+    num_layers = cfg.num_hidden_layers
+    kv_heads = getattr(cfg, "num_key_value_heads", None) or cfg.num_attention_heads
+    head_dim = getattr(cfg, "head_dim", None) or cfg.hidden_size // cfg.num_attention_heads
+    layer_types = getattr(cfg, "layer_types", None)
+    if layer_types and any(t != "full_attention" for t in layer_types):
+        raise NotImplementedError("prototype supports full-attention targets only (Qwen3, Llama)")
+    return num_layers, kv_heads, head_dim
+
+
+def kv_bytes_per_token(config, dtype=torch.bfloat16) -> int:
+    """K+V bytes per token summed over all layers (Qwen3-8B bf16: 147,456)."""
+    num_layers, kv_heads, head_dim = _kv_geometry(config)
+    return 2 * num_layers * kv_heads * head_dim * torch.empty((), dtype=dtype).element_size()
+
+
+# ---------------------------------------------------------------------------
+# Arm: hf_offload (transformers' built-in offloading, with byte counters)
+# ---------------------------------------------------------------------------
+
+class _CountingDynamicLayer(DynamicLayer):
+    """DynamicLayer whose offload()/prefetch() count bytes moved."""
+
+    stats: OffloadStats | None = None
+
+    def offload(self):
+        if self.is_initialized and self.keys.device.type != "cpu" and self.stats is not None:
+            self.stats.d2h_bytes += _nbytes(self.keys) + _nbytes(self.values)
+            self.stats.d2h_copies += 2
+        super().offload()
+
+    def prefetch(self):
+        if self.is_initialized and self.keys.device != self.device and self.stats is not None:
+            self.stats.h2d_bytes += _nbytes(self.keys) + _nbytes(self.values)
+            self.stats.h2d_copies += 2
+        super().prefetch()
+
+
+def _make_hf_offload_cache(config, stats):
+    num_layers, _, _ = _kv_geometry(config)
+    layers = []
+    for _ in range(num_layers):
+        layer = _CountingDynamicLayer()
+        layer.stats = stats
+        layers.append(layer)
+    return Cache(layers=layers, offloading=True, offload_only_non_sliding=False)
+
+
+# ---------------------------------------------------------------------------
+# Arms: ondemand / ours
+# ---------------------------------------------------------------------------
+
+class HostOffloadLayer(DynamicLayer):
+    """One layer's KV: accepted prefix [0, host_len) in pinned host memory
+    (layout [S, B, H, D] so any token range is one contiguous memcpy), recent
+    tokens [host_len, host_len + t) in a GPU tail (layout [B, H, t, D])."""
+
+    def __init__(self, cache: "OffloadedKVCache", layer_idx: int, ordinal: int):
+        super().__init__()
+        self.cache = cache
+        self.layer_idx = layer_idx
+        self.ordinal = ordinal  # index among offloaded layers
+        self.host_len = 0
+        self.host_k, self.host_v = cache._host_buffers(layer_idx)
+        self.tail_k = self.tail_v = None
+
+    def lazy_initialization(self, key_states, value_states):
+        self.dtype, self.device = key_states.dtype, key_states.device
+        b, h, _, d = key_states.shape
+        assert b == self.cache.bsz, "prototype assumes batch size 1"
+        self.tail_k = key_states.new_empty((b, h, 0, d))
+        self.tail_v = value_states.new_empty((b, h, 0, d))
+        self.keys, self.values = self.tail_k, self.tail_v
+        self.is_initialized = True
+
+    def get_seq_length(self) -> int:
+        if not self.is_initialized:
+            return 0
+        return self.host_len + self.tail_k.shape[-2]
+
+    def update(self, key_states, value_states, *args, **kwargs):
+        if not self.is_initialized:
+            self.lazy_initialization(key_states, value_states)
+        self.tail_k = torch.cat([self.tail_k, key_states], dim=-2)
+        self.tail_v = torch.cat([self.tail_v, value_states], dim=-2)
+        self.keys, self.values = self.tail_k, self.tail_v
+
+        slot_k, slot_v = self.cache._slot_of(self.ordinal)
+        h, t = self.host_len, self.tail_k.shape[-2]
+        if h + t > slot_k.shape[0]:
+            raise RuntimeError(f"sequence {h + t} exceeds max_len {slot_k.shape[0]}; raise --max-len")
+        # slot[0:h] already holds the prefix (fetched on the side stream; the
+        # cache made the compute stream wait for it). Append the GPU tail.
+        slot_k[h:h + t].copy_(self.tail_k.permute(2, 0, 1, 3))
+        slot_v[h:h + t].copy_(self.tail_v.permute(2, 0, 1, 3))
+        total = h + t
+        return slot_k[:total].permute(1, 2, 0, 3), slot_v[:total].permute(1, 2, 0, 3)
+
+    def crop(self, tokens_to_remove: int) -> None:
+        if not self.is_initialized:
+            return
+        current = self.get_seq_length()
+        if tokens_to_remove > 0:  # legacy semantics: absolute target length
+            if tokens_to_remove >= current:
+                return
+            n = current - tokens_to_remove
+        else:
+            n = -tokens_to_remove
+        if n == 0:
+            return
+        t = self.tail_k.shape[-2]
+        stats = self.cache.stats
+        c = self.cache
+        per_tok = 2 * c.bsz * c.kv_heads * c.head_dim * self.tail_k.element_size()
+        if n <= t:
+            # Rejected speculative tokens: they only ever lived on the GPU.
+            stats.suppressed_bytes += n * per_tok
+            self.tail_k = self.tail_k[..., : t - n, :]
+            self.tail_v = self.tail_v[..., : t - n, :]
+        else:
+            stats.suppressed_bytes += t * per_tok
+            self.tail_k = self.tail_k[..., :0, :]
+            self.tail_v = self.tail_v[..., :0, :]
+            self.host_len -= n - t  # host data is append-only; rolling back is free
+            self.cache._truncate_slot_validity(self.ordinal, self.host_len)
+        self.keys, self.values = self.tail_k, self.tail_v
+
+    def flush(self, keep: int, min_chunk: int) -> None:
+        """Write the oldest accepted tail tokens to host, keeping `keep` on GPU.
+        Caller must have made the side stream wait on the compute stream."""
+        if not self.is_initialized:
+            return
+        n = self.tail_k.shape[-2] - keep
+        if n <= 0 or n < min_chunk:
+            return
+        if self.host_len + n > self.host_k.shape[0]:
+            raise RuntimeError("host buffer full; raise --max-len")
+        cache = self.cache
+        side = cache.side
+        with _stream_ctx(side):
+            src_k = self.tail_k[..., :n, :].permute(2, 0, 1, 3).contiguous()
+            src_v = self.tail_v[..., :n, :].permute(2, 0, 1, 3).contiguous()
+            self.host_k[self.host_len:self.host_len + n].copy_(src_k, non_blocking=True)
+            self.host_v[self.host_len:self.host_len + n].copy_(src_v, non_blocking=True)
+        if side is not None:
+            # The tail's storage is read on the side stream; keep the caching
+            # allocator from recycling it into compute-stream tensors too early.
+            self.tail_k.record_stream(side)
+            self.tail_v.record_stream(side)
+        cache.stats.d2h_bytes += _nbytes(src_k) + _nbytes(src_v)
+        cache.stats.d2h_copies += 2
+        self.host_len += n
+        self.tail_k = self.tail_k[..., n:, :]
+        self.tail_v = self.tail_v[..., n:, :]
+        self.keys, self.values = self.tail_k, self.tail_v
+
+
+class OffloadedKVCache(Cache):
+    """Target-model KV cache with host offload, layer-ahead prefetch through a
+    ring of `num_slots` GPU staging buffers, and phase-aware prefetch at the
+    verify->draft boundary (DFlash calls crop() exactly at that boundary)."""
+
+    def __init__(
+        self,
+        config,
+        *,
+        max_len: int,
+        device,
+        dtype=torch.bfloat16,
+        resident_layers: int = 0,
+        num_slots: int = 2,
+        phase_prefetch: bool = True,
+        tail_keep: int = 64,
+        flush_chunk: int = 64,
+        prefill_flush_threshold: int = 256,
+        stats: OffloadStats | None = None,
+    ):
+        num_layers, kv_heads, head_dim = _kv_geometry(config)
+        self.device = torch.device(device)
+        self.is_cuda = self.device.type == "cuda"
+        self.dtype = dtype
+        self.max_len = max_len
+        self.bsz = 1
+        self.kv_heads, self.head_dim = kv_heads, head_dim
+        self.stats = stats if stats is not None else OffloadStats()
+        self.tail_keep, self.flush_chunk = tail_keep, flush_chunk
+        self.prefill_flush_threshold = prefill_flush_threshold
+        self.phase_prefetch = phase_prefetch
+        self.resident_layers = max(0, min(resident_layers, num_layers))
+
+        if self.is_cuda:
+            torch.cuda.synchronize(self.device)  # previous generation is done with the pool
+        layers, self.off_layers = [], []
+        for i in range(num_layers):
+            if i < self.resident_layers:
+                layers.append(DynamicLayer())
+            else:
+                layer = HostOffloadLayer(self, i, len(self.off_layers))
+                self.off_layers.append(layer)
+                layers.append(layer)
+        super().__init__(layers=layers)
+
+        n_off = len(self.off_layers)
+        self.num_slots = max(1, min(num_slots, n_off)) if n_off else 0
+        shape = (max_len, self.bsz, kv_heads, head_dim)
+        self.slot_k = [_pooled(("slot", s, "k", shape, dtype, str(self.device)),
+                               lambda: torch.empty(shape, dtype=dtype, device=self.device))
+                       for s in range(self.num_slots)]
+        self.slot_v = [_pooled(("slot", s, "v", shape, dtype, str(self.device)),
+                               lambda: torch.empty(shape, dtype=dtype, device=self.device))
+                       for s in range(self.num_slots)]
+        self.slot_owner = [(-1, 0)] * self.num_slots  # (offloaded ordinal, valid prefix len)
+        self.side = torch.cuda.Stream(self.device) if self.is_cuda else None
+        self.events = [None] * n_off
+        self.issued = 0            # ordinals [0, issued) have a fetch in flight or done
+        self.last_layer_idx = -1   # detects a new forward pass
+
+    # -- buffers ------------------------------------------------------------
+    def _host_buffers(self, layer_idx):
+        shape = (self.max_len, self.bsz, self.kv_heads, self.head_dim)
+        pin = self.is_cuda
+
+        def alloc():
+            return torch.empty(shape, dtype=self.dtype, pin_memory=pin)
+
+        return (_pooled(("host", layer_idx, "k", shape, self.dtype), alloc),
+                _pooled(("host", layer_idx, "v", shape, self.dtype), alloc))
+
+    def _slot_of(self, ordinal):
+        s = ordinal % self.num_slots
+        assert self.slot_owner[s][0] == ordinal, "slot ring out of sync"
+        return self.slot_k[s], self.slot_v[s]
+
+    def _truncate_slot_validity(self, ordinal, host_len):
+        for s, (owner, valid) in enumerate(self.slot_owner):
+            if owner == ordinal and valid > host_len:
+                self.slot_owner[s] = (owner, host_len)
+
+    # -- prefetch -------------------------------------------------------------
+    def _issue_through(self, k):
+        """Start H2D fetches for offloaded ordinals [issued, k). Safe because
+        ordinal j reuses the slot of ordinal j - num_slots, whose attention is
+        already enqueued on the compute stream when this runs."""
+        k = min(k, len(self.off_layers))
+        if self.issued >= k:
+            return
+        if self.is_cuda:
+            self.side.wait_stream(torch.cuda.current_stream(self.device))
+        while self.issued < k:
+            self._issue(self.issued)
+            self.issued += 1
+
+    def _issue(self, j):
+        layer = self.off_layers[j]
+        s = j % self.num_slots
+        owner, valid = self.slot_owner[s]
+        start = valid if owner == j else 0
+        end = layer.host_len
+        with _stream_ctx(self.side):
+            if self.is_cuda:
+                torch.cuda.nvtx.range_push(f"h2d L{layer.layer_idx}")
+            if end > start:
+                self.slot_k[s][start:end].copy_(layer.host_k[start:end], non_blocking=True)
+                self.slot_v[s][start:end].copy_(layer.host_v[start:end], non_blocking=True)
+                self.stats.h2d_bytes += 2 * _nbytes(layer.host_k[start:end])
+                self.stats.h2d_copies += 2
+            if self.is_cuda:
+                ev = torch.cuda.Event()
+                ev.record(self.side)
+                self.events[j] = ev
+                torch.cuda.nvtx.range_pop()
+        self.slot_owner[s] = (j, end)
+
+    # -- Cache API ------------------------------------------------------------
+    def update(self, key_states, value_states, layer_idx, *args, **kwargs):
+        if layer_idx <= self.last_layer_idx:  # new forward without a crop() boundary
+            self.issued = 0
+        self.last_layer_idx = layer_idx
+        layer = self.layers[layer_idx]
+        if not isinstance(layer, HostOffloadLayer):
+            # Resident layer: its compute is free slack to start fetching the
+            # first offloaded layers.
+            self._issue_through(self.num_slots)
+            return layer.update(key_states, value_states, *args, **kwargs)
+
+        j = layer.ordinal
+        self._issue_through(j + self.num_slots)
+        if self.is_cuda and self.events[j] is not None:
+            torch.cuda.current_stream(self.device).wait_event(self.events[j])
+        keys, values = layer.update(key_states, value_states, *args, **kwargs)
+
+        if key_states.shape[-2] > self.prefill_flush_threshold:
+            # Prefill: everything is accepted, so push it to host right away
+            # instead of holding the whole prompt's KV in HBM until the boundary.
+            if self.is_cuda:
+                self.side.wait_stream(torch.cuda.current_stream(self.device))
+            layer.flush(self.tail_keep, 0)
+        return keys, values
+
+    def crop(self, tokens_to_remove: int) -> None:
+        # DFlash calls this once per iteration, right after verification:
+        # this is the verify -> draft phase boundary.
+        super().crop(tokens_to_remove)
+        self.stats.boundaries += 1
+        if self.is_cuda:
+            self.side.wait_stream(torch.cuda.current_stream(self.device))
+            torch.cuda.nvtx.range_push("flush")
+        for layer in self.off_layers:
+            layer.flush(self.tail_keep, self.flush_chunk)
+        if self.is_cuda:
+            torch.cuda.nvtx.range_pop()
+        self.issued = 0
+        self.last_layer_idx = -1
+        if self.phase_prefetch:
+            # Next verify starts at layer 0; the drafter runs first and never
+            # touches the target cache, so fetch the first slots now.
+            self._issue_through(self.num_slots)
+
+    # -- reporting ------------------------------------------------------------
+    def footprint(self) -> dict:
+        """Bytes of target KV in HBM vs host right now (staging slots included)."""
+        gpu = host = 0
+        for layer in self.layers:
+            if isinstance(layer, HostOffloadLayer):
+                if layer.is_initialized:
+                    gpu += _nbytes(layer.tail_k) + _nbytes(layer.tail_v)
+                    host += 2 * _nbytes(layer.host_k[: layer.host_len])
+            elif layer.is_initialized:
+                gpu += _nbytes(layer.keys) + _nbytes(layer.values)
+        slots = sum(_nbytes(t) for t in self.slot_k + self.slot_v)
+        total = gpu + host
+        return {
+            "kv_gpu_bytes": gpu,
+            "kv_host_bytes": host,
+            "staging_slot_bytes": slots,
+            "offload_fraction": host / total if total else 0.0,
+        }
+
+
+# ---------------------------------------------------------------------------
+# Factory + DFlash hook
+# ---------------------------------------------------------------------------
+
+def make_cache(arm, config, *, device, dtype=torch.bfloat16, max_len=None, stats=None, **knobs):
+    stats = stats if stats is not None else OffloadStats()
+    if arm == "hbm":
+        cache = DynamicCache(config=config)
+    elif arm == "hf_offload":
+        cache = _make_hf_offload_cache(config, stats)
+    elif arm in ("ondemand", "ours"):
+        if max_len is None:
+            raise ValueError("max_len is required for offloaded arms")
+        if arm == "ondemand":
+            knobs = {**knobs, "num_slots": 1, "phase_prefetch": False}
+        cache = OffloadedKVCache(config, max_len=max_len, device=device, dtype=dtype, stats=stats, **knobs)
+    else:
+        raise ValueError(f"unknown arm {arm!r}; choose from {ARMS}")
+    cache.activate_past_recording()
+    return cache
+
+
+class Hook:
+    """Holds the most recent target cache so the driver can read its stats."""
+
+    def __init__(self):
+        self.stats = OffloadStats()
+        self.last_cache = None
+        self._orig = None
+
+
+def install(target, arm, **cache_kwargs) -> Hook:
+    """Make dflash_generate build the target's KV cache as `arm`. Idempotent;
+    call again to switch arms. Drafter cache is untouched."""
+    import dflash.model as dm
+
+    hook = Hook()
+    orig = getattr(dm, "_kvoffload_orig_make_cache", None) or dm._make_cache
+    dm._kvoffload_orig_make_cache = orig
+    target_config = target.config
+
+    def _make_cache(config):
+        if config is target_config:
+            cache = make_cache(arm, config, device=target.device, dtype=target.dtype,
+                               stats=hook.stats, **cache_kwargs)
+            hook.last_cache = cache
+            return cache
+        return orig(config)
+
+    dm._make_cache = _make_cache
+    return hook
+
+
+def uninstall():
+    import dflash.model as dm
+
+    orig = getattr(dm, "_kvoffload_orig_make_cache", None)
+    if orig is not None:
+        dm._make_cache = orig
