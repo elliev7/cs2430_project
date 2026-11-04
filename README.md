@@ -19,7 +19,7 @@ _Last updated: Nov 3_
 - **C2C numbers chosen** for the Grace Hopper projection (see below).
 
 ### Waiting on
-- **AWS GPU quota.** "Running On-Demand G and VT instances" in `<region>`: requested 16 vCPUs (currently 0), enough for two g6e.2xlarge instances (1× NVIDIA L40S 48 GB, PCIe-attached). Check status under Service Quotas → Quota request history.
+- **AWS GPU quota.** "Running On-Demand G and VT instances" in `<us-west-1>`: requested 16 vCPUs (currently 0), enough for two g6e.2xlarge instances (1× NVIDIA L40S 48 GB, PCIe-attached). Check status under Service Quotas → Quota request history.
 - **Fallback if it stalls:** any single 40–80 GB PCIe GPU (e.g., a university cluster) runs the same steps.
 
 ### Numbers for the C2C projection
