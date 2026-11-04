@@ -178,10 +178,15 @@ def main():
     mismatches = rel[(rel.matches_hbm == False) & (rel.arm != "hbm")]  # noqa: E712
     if len(mismatches):
         print(f"WARNING: {len(mismatches)} offloaded runs produced different tokens than HBM-only")
+    checked = rel[(rel.arm != "hbm") & rel.matches_hbm.notna()]
+    n_match = int((checked.matches_hbm == True).sum())  # noqa: E712
+    match_line = (f"Token match vs HBM-only: {n_match}/{len(checked)} offloaded runs identical"
+                  + (f" ({100 * n_match / len(checked):.1f}%)\n" if len(checked) else "\n"))
+    print(match_line, end="")
     fig_arms(rel, args.out)
     fig_breakeven(rel, bw_busy, args.c2c_gbps, args.out)
 
-    report = ["## Baseline reproduction\n", table_repro(df),
+    report = ["## Correctness\n", match_line, "\n## Baseline reproduction\n", table_repro(df),
               "\n## Go/no-go: largest hideable offload fraction f*\n",
               f"(link = {bw_busy:.1f} GB/s pinned H2D under concurrent GEMM)\n\n",
               table_gonogo(rel, bw_busy, args.c2c_gbps),
