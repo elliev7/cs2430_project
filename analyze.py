@@ -106,6 +106,10 @@ def budgets(base, nb, gbps, eta):
     TN, TS, tau = base["ordinary"]["T"], base["speculative"]["T"], base["speculative"]["tau"]
     scale = gbps * 1e9 / nb / 1e3  # KV fraction the link moves per ms
     fN = scale * eta * TN
+    if TS > tau * TN:
+        # speculation is slower than ordinary decoding even with nothing offloaded,
+        # so it has no offload budget relative to that baseline
+        return float(np.clip(fN, 0, 1)), None
     fS = scale * ((tau * TN - TS) + eta * TS)
     return float(np.clip(fN, 0, 1)), float(np.clip(fS, 0, 1))
 
@@ -120,6 +124,37 @@ def measured_crossing(curve, target):
         if y[i] > target:
             return float(f[i - 1] + (target - y[i - 1]) * (f[i] - f[i - 1]) / (y[i] - y[i - 1]))
     return None  # never crosses within the measured range
+
+
+def model_crossover(base, nbar, b, gbps, eta):
+    """Offload fraction above which speculative decoding beats ordinary decoding
+    at the same fraction (model). 0.0 = already faster with nothing offloaded."""
+    grid = np.linspace(0, 1, 1001)
+    tp = {m: step_model(base[m]["T"], grid, nbar, b, gbps, eta) / base[m]["tau"]
+          for m in ("ordinary", "speculative")}
+    d = tp["speculative"] - tp["ordinary"]
+    if d[0] <= 0:
+        return 0.0
+    idx = np.where(d <= 0)[0]
+    return float(grid[idx[0]]) if len(idx) else None
+
+
+def measured_mode_crossover(df):
+    """Same crossover from the measured means (paired by resident-layer setting)."""
+    d = df.copy()
+    d["R"] = d["resident_layers"].fillna(36) if "resident_layers" in d else 36
+    g = d.groupby(["mode", "R"]).agg(f=("offload_fraction", "mean"), t=("tpot_ms", "mean"))
+    if not {"ordinary", "speculative"} <= set(g.index.get_level_values(0)):
+        return None
+    m = g.loc["ordinary"].join(g.loc["speculative"], lsuffix="_o", rsuffix="_s", how="inner")
+    m = m.assign(f=(m.f_o + m.f_s) / 2, diff=m.t_s - m.t_o).sort_values("f")
+    f, y = m.f.values, m["diff"].values
+    if y[0] <= 0:
+        return 0.0
+    for i in range(1, len(f)):
+        if y[i] <= 0:
+            return float(f[i - 1] + (0 - y[i - 1]) * (f[i] - f[i - 1]) / (y[i] - y[i - 1]))
+    return None
 
 
 # ---------------------------------------------------------------- figures
@@ -214,6 +249,14 @@ def main():
         c = measured_crossing(curve, base["ordinary"]["tpot"])
         cross[mode] = (f"{c:.2f}" if c is not None else f">= {curve.index.max():.2f} (never crossed)")
 
+    def fmt(x):
+        return "never within 0-1" if x is None else f"{x:.2f}"
+
+    def fmt_b(x):
+        return "none (slower even with nothing offloaded)" if x is None else f"{x:.2f}"
+    xo_meas = measured_mode_crossover(df)
+    xo_pcie = model_crossover(base, nbar, b, bw_pcie, eta)
+    xo_proj = model_crossover(base, nbar, b, bw_proj, eta)
     off = df[df.arm == "ours"]
     match = off.matches_hbm.dropna()
     speedup = base["ordinary"]["tpot"] / base["speculative"]["tpot"]
@@ -227,7 +270,7 @@ def main():
         f"| Tokens per step tau | {base['speculative']['tau']:.2f} | same |",
         f"| Hidden fraction eta | {eta:.2f} | same |",
         f"| Offload budget, ordinary f_N | {fN_p:.2f} | {fN_g:.2f} |",
-        f"| Offload budget, speculative f_S | {fS_p:.2f} | {fS_g:.2f} |",
+        f"| Offload budget, speculative f_S | {fmt_b(fS_p)} | {fmt_b(fS_g)} |",
         "",
         "## Numbers for the text\n",
         f"- Speculative speedup over ordinary decoding (all on GPU): {speedup:.2f}x "
@@ -239,8 +282,10 @@ def main():
         f"({ratio * args.local_hbm_gbps:.1f} -> {bw_proj:.1f} GB/s)",
         f"- Measured crossing of the baseline line: ordinary {cross['ordinary']}, "
         f"speculative {cross['speculative']}",
-        f"- Model budget on PCIe: ordinary {fN_p:.2f}, speculative {fS_p:.2f}; "
-        f"projected at GH200 ratio: ordinary {fN_g:.2f}, speculative {fS_g:.2f}",
+        f"- Model budget on PCIe: ordinary {fN_p:.2f}, speculative {fmt_b(fS_p)}; "
+        f"projected at GH200 ratio: ordinary {fN_g:.2f}, speculative {fmt_b(fS_g)}",
+        f"- Speculative beats ordinary at the same offload fraction above f = "
+        f"{fmt(xo_meas)} (measured), {fmt(xo_pcie)} (model, PCIe), {fmt(xo_proj)} (projected, GH200 ratio)",
         f"- Link bandwidth taken at {bw_bytes / 2**20:.0f} MiB transfers "
         f"(closest to one layer's K+V, {nb / layers / 2**20:.0f} MiB)",
         (f"- Offloaded runs matching all-GPU output token for token: "
