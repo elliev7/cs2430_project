@@ -170,7 +170,7 @@ def fig_link(lb, out):
 
 
 def fig_budget(meas, model, bw_pcie, bw_proj, baseline, out):
-    fig, ax = plt.subplots(figsize=(5.5, 3.8))
+    fig, ax = plt.subplots(figsize=(4.4, 3.3))  # sized for a half-page-width panel
     for mode in ["ordinary", "speculative"]:
         c = COLORS[mode]
         if mode in meas:
@@ -186,10 +186,16 @@ def fig_budget(meas, model, bw_pcie, bw_proj, baseline, out):
     ax.set_xlim(-0.02, 1.02)
     ax.set_xlabel("fraction of KV cache offloaded")
     ax.set_ylabel("ms per generated token")
-    ax.legend(fontsize=6.5, loc="upper left")
+    # compact legend (colors only); the report caption explains the line styles:
+    # points = measured (PCIe), solid = model (PCIe), dashed = model (GH200 ratio),
+    # dotted = ordinary decoding with nothing offloaded
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], color=COLORS[m], marker="o", label=m) for m in ("ordinary", "speculative")]
+    handles.append(Line2D([], [], color="k", ls=":", label="ordinary, nothing offloaded"))
+    ax.legend(handles=handles, fontsize=7.5, loc="best", framealpha=0.9)
     ax.grid(alpha=0.3, which="both")
     fig.tight_layout()
-    fig.savefig(os.path.join(out, "fig_offload_budget.png"), dpi=200)
+    fig.savefig(os.path.join(out, "fig_offload_budget.png"), dpi=250)
     plt.close(fig)
 
 
