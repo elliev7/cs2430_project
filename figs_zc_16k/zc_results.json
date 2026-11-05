@@ -1,0 +1,99 @@
+{
+ "bw_pcie": 13.465659835836194,
+ "bw_proj": 89.7912,
+ "baseline": 34.63824777864607,
+ "limit": 36.370160167578376,
+ "attn_label": "PLACEHOLDER: HBM roofline at 864 GB/s (lower bound; conservative for zero-copy)",
+ "eta_note": "eta = ASSUMED fraction of link bandwidth achieved by in-kernel host loads (the only assumed parameter)",
+ "attn_share": {
+  "ordinary": 0.08014931559646,
+  "speculative": 0.030319663237863573
+ },
+ "regression": {
+  "mean_pct": 1.2748629245803804,
+  "max_pct": 4.211216942883477,
+  "n": 12
+ },
+ "measured": {
+  "bo": 0.022130891610605302,
+  "bs": null,
+  "x": 0.20347947037236325
+ },
+ "copy_pcie": {
+  "bo": 0.06710468547138694,
+  "bs": null,
+  "x": 0.20252572636314015,
+  "full_o": 179.10161010461823,
+  "full_s": 96.8523793417698
+ },
+ "copy_gh200": {
+  "bo": 0.9923127602846425,
+  "bs": null,
+  "x": null,
+  "full_o": 35.3803289922468,
+  "full_s": 49.45444878301941
+ },
+ "zero_copy_pcie_unvalidated": {
+  "bo": 0.009800230947957816,
+  "bs": null,
+  "x": 0.17585168265892254,
+  "full_o": 210.001335889413,
+  "full_s": 143.0581273169386
+ },
+ "zero_copy_gh200_grid": [
+  {
+   "attn_scale": 1.0,
+   "eta": 1.0,
+   "bo": 0.07179202377879486,
+   "bs": null,
+   "x": null,
+   "full_o": 58.57682302382822,
+   "full_s": 61.888675391990795
+  },
+  {
+   "attn_scale": 1.0,
+   "eta": 0.75,
+   "bo": 0.05232682743670756,
+   "bs": null,
+   "x": 0.9389330416611864,
+   "full_o": 67.48179758703708,
+   "full_s": 66.66208949135056
+  },
+  {
+   "attn_scale": 1.0,
+   "eta": 0.5,
+   "bo": 0.03392853009906456,
+   "bs": null,
+   "x": 0.6088008680354292,
+   "full_o": 85.29174671345481,
+   "full_s": 76.20891769007007
+  },
+  {
+   "attn_scale": 0.5,
+   "eta": 1.0,
+   "bo": 0.06785706019812905,
+   "bs": null,
+   "x": null,
+   "full_o": 59.96499724605044,
+   "full_s": 62.63279098240474
+  },
+  {
+   "attn_scale": 0.5,
+   "eta": 0.75,
+   "bo": 0.050204855639045746,
+   "bs": null,
+   "x": 0.9008571725153277,
+   "full_o": 68.86997180925931,
+   "full_s": 67.4062050817645
+  },
+  {
+   "attn_scale": 0.5,
+   "eta": 0.5,
+   "bo": 0.0330235109475992,
+   "bs": null,
+   "x": 0.5925615425063822,
+   "full_o": 86.67992093567705,
+   "full_s": 76.95303328048401
+  }
+ ]
+}
