@@ -6,7 +6,8 @@ analyze.py -- figures and tables for the midterm report.
 
 Writes to --out:
   fig_offload_budget.png  Figure 1: ms per generated token vs fraction of KV offloaded
-                          (points: mean over prompts; bars: standard error)
+                          (points: mean over prompts; bars: standard error; gray band:
+                          within --tolerance of ordinary decoding with nothing offloaded)
   fig_link_bw.png         supporting: host->GPU bandwidth vs transfer size
   tables.md               Table 2 values and the numbers for the results text
 
@@ -169,8 +170,10 @@ def fig_link(lb, out):
     plt.close(fig)
 
 
-def fig_budget(meas, model, bw_pcie, bw_proj, baseline, out):
-    fig, ax = plt.subplots(figsize=(4.4, 3.3))  # sized for a half-page-width panel
+def fig_budget(meas, model, bw_pcie, bw_proj, baseline, tol, out):
+    fig, ax = plt.subplots(figsize=(4.4, 3.5))  # sized for a half-page-width panel
+    # reference for budgets: within tol of ordinary decoding with nothing offloaded
+    ax.axhspan(baseline, baseline * (1 + tol), color="0.6", alpha=0.35, lw=0, zorder=0)
     for mode in ["ordinary", "speculative"]:
         c = COLORS[mode]
         if mode in meas:
@@ -181,18 +184,21 @@ def fig_budget(meas, model, bw_pcie, bw_proj, baseline, out):
         ax.plot(f, y, color=c, lw=1.2, label=f"{mode}, model (PCIe)")
         f, y = model.curve(mode, bw_proj)
         ax.plot(f, y, color=c, lw=1.6, ls="--", label=f"{mode}, model (GH200 ratio)")
-    ax.axhline(baseline, color="k", lw=1, ls=":", label="ordinary, nothing offloaded")
     ax.set_yscale("log")
     ax.set_xlim(-0.02, 1.02)
     ax.set_xlabel("fraction of KV cache offloaded")
     ax.set_ylabel("ms per generated token")
-    # compact legend (colors only); the report caption explains the line styles:
+    # compact legend; the report caption explains the line styles:
     # points = measured (PCIe), solid = model (PCIe), dashed = model (GH200 ratio),
-    # dotted = ordinary decoding with nothing offloaded
+    # gray band = within tol of ordinary decoding with nothing offloaded
     from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
     handles = [Line2D([], [], color=COLORS[m], marker="o", label=m) for m in ("ordinary", "speculative")]
-    handles.append(Line2D([], [], color="k", ls=":", label="ordinary, nothing offloaded"))
-    ax.legend(handles=handles, fontsize=7.5, loc="best", framealpha=0.9)
+    handles.append(Patch(facecolor="0.6", alpha=0.35,
+                         label=f"baseline (+{100 * tol:.0f}%)"))
+    # legend above the axes so it never covers data
+    ax.legend(handles=handles, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.0),
+              ncol=3, frameon=False, handlelength=1.6, columnspacing=1.0)
     ax.grid(alpha=0.3, which="both")
     fig.tight_layout()
     fig.savefig(os.path.join(out, "fig_offload_budget.png"), dpi=250)
@@ -229,7 +235,7 @@ def main():
     meas = measured_curves(df)
     baseline = float(hbm[hbm["mode"] == "ordinary"].tpot_ms.mean())
     limit = (1 + args.tolerance) * baseline
-    fig_budget(meas, model, bw_pcie, bw_proj, baseline, args.out)
+    fig_budget(meas, model, bw_pcie, bw_proj, baseline, args.tolerance, args.out)
 
     # model validation on PCIe: predicted vs measured mean ms/token per configuration
     errs = []
