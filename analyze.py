@@ -1,27 +1,31 @@
 """
 analyze.py -- figures and tables for the midterm report.
 
-  python analyze.py --runs "results/midterm_16k.jsonl" \
-                    --linkbench "results/linkbench_*.csv" --out figs
+  python analyze.py --runs results/midterm_8k.jsonl \
+                    --linkbench "results/linkbench_*.csv" --out figs_8k
 
 Writes to --out:
   fig_offload_budget.png  Figure 1: ms per generated token vs fraction of KV offloaded
+                          (points: mean over prompts; bars: standard error)
   fig_link_bw.png         supporting: host->GPU bandwidth vs transfer size
-  tables.md               Table 2 values (model inputs, offload budgets) and per-config means
+  tables.md               Table 2 values and the numbers for the results text
 
-Model (report Eqs. 1-2), per decoding mode:
-  T(f)    = T + max(0, f*n*b/B_link - eta*T)      step time with fraction f offloaded
-  TPOT(f) = T(f) / tau                             tau = 1 for ordinary decoding
-  f_N     = B_link * eta * T_N / (n*b)             ordinary-decoding budget
-  f_S     = B_link / (n*b) * [(tau*T_N - T_S) + eta*T_S]   speculative budget
-where T_N, T_S are all-GPU step times, n*b the KV bytes per sequence, and eta
-the fraction of a step that hides transfers. B_link (effective) and eta are fit
-together from the offloaded runs; the raw link-bench bandwidth is reported too.
+Model: a per-layer simulation of the prefetch pipeline, with no fitted parameters.
+  * Layers 0..R-1 keep their KV on the GPU; the last L-R are fetched from host
+    memory over one copy stream, one layer at a time (t = layer bytes / link bw).
+  * A ring of S staging slots (S=2 in our runs): the first S fetches start at the
+    verify->draft boundary; fetch k starts once compute reaches offloaded layer
+    k-S+1 (its slot is free) and the previous fetch has finished.
+  * Each layer computes for c = T/L, where T is the all-GPU step time measured for
+    that prompt; a layer waits for its own fetch.
+  Time per token = simulated step / tau, computed per prompt and then averaged.
+  Inputs: T and tau from the all-GPU runs, link bandwidth from linkbench.py.
+  GH200 projection: the same model with the link set to GH200's link/HBM ratio
+  (415.7 GB/s pinned->device, Fusco et al. 2024 Fig. 5, over ~4 TB/s HBM) times
+  the local GPU's memory bandwidth (L40S: 864 GB/s).
 
-GH200 projection: keep every measured input, change only B_link to
-GH200's link/HBM ratio (415.7 GB/s pinned->device, Fusco et al. Fig. 5, over
-~4 TB/s HBM) times the local GPU's memory bandwidth (L40S: 864 GB/s), scaled
-by the copy efficiency measured on PCIe (effective / raw bandwidth).
+Offload budget: the largest offloaded fraction at which a mode stays within
+--tolerance (default 5%) of ordinary decoding with nothing offloaded.
 """
 
 import argparse
@@ -35,7 +39,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-MODES = {1: "ordinary", 16: "speculative"}
+LAYERS = 36  # Qwen3-8B
 COLORS = {"ordinary": "tab:blue", "speculative": "tab:orange"}
 
 
@@ -46,115 +50,104 @@ def load_runs(patterns):
         raise SystemExit(f"no run files match {patterns}")
     df = pd.concat([pd.read_json(f, lines=True) for f in files], ignore_index=True)
     df = df[df.arm.isin(["hbm", "ours"])].copy()
-    df["mode"] = df.block_size.map(lambda b: "ordinary" if b == 1 else "speculative")
+    df["mode"] = np.where(df.block_size == 1, "ordinary", "speculative")
     df["tau"] = df["mean_accept"].fillna(1.0)
     df.loc[df["mode"] == "ordinary", "tau"] = 1.0
     df["step_ms"] = df["tpot_ms"] * df["tau"]
+    if "resident_layers" not in df:
+        df["resident_layers"] = np.nan
+    df["R"] = df["resident_layers"].fillna(LAYERS).astype(int)
     if "offload_fraction" not in df:
         df["offload_fraction"] = np.nan
     df.loc[df.arm == "hbm", "offload_fraction"] = 0.0
-    # average KV length during decoding: prompt plus half of the generated tokens
-    df["n_ctx"] = df["prompt_tokens"] + df["output_tokens"] / 2
+    df["n_ctx"] = df["prompt_tokens"] + df["output_tokens"] / 2  # mean KV length while decoding
     return df
 
 
-def link_bandwidth(pattern, layer_bytes):
+def link_bandwidth(pattern):
     files = glob.glob(pattern)
     if not files:
         raise SystemExit(f"no link-bench CSV matches {pattern}")
     lb = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
-    h2d = lb[(lb.test == "bw") & (lb.direction == "h2d") & (lb.pinned)].copy()
-    # use the transfer size closest to one layer's K+V at this context length,
-    # measured while the GPU is busy (that is the condition during decoding)
-    row = h2d.iloc[(h2d["bytes"] - layer_bytes).abs().argsort().iloc[0]]
-    bw = row["gbps_under_gemm"] if not np.isnan(row["gbps_under_gemm"]) else row["gbps"]
-    return lb, float(bw), int(row["bytes"])
+    h2d = lb[(lb.test == "bw") & (lb.direction == "h2d") & (lb.pinned)]
+    band = h2d[(h2d.bytes >= 16 * 2**20) & (h2d.bytes <= 256 * 2**20)]
+    col = "gbps_under_gemm" if band["gbps_under_gemm"].notna().all() else "gbps"
+    return lb, float(band[col].median())
 
 
 # ---------------------------------------------------------------- model
-def xfer_ms(f, n, b, gbps):
-    return f * n * b / (gbps * 1e9) * 1e3
+def pipeline_step(T, R, t, slots=2, L=LAYERS):
+    """Simulated step time (ms) with layers R..L-1 offloaded; t = ms per layer fetch."""
+    c, n_off = T / L, L - R
+    if n_off <= 0:
+        return T
+    copy_free, done = 0.0, []
+
+    def issue(at):
+        nonlocal copy_free
+        start = max(at, copy_free)
+        copy_free = start + t
+        done.append(copy_free)
+
+    for _ in range(min(slots, n_off)):  # issued at the verify->draft boundary
+        issue(0.0)
+    now = R * c  # resident layers
+    for j in range(n_off):
+        while len(done) < min(j + slots, n_off):
+            issue(now)
+        now = max(now, done[j]) + c
+    return now
 
 
-def step_model(T, f, n, b, gbps, eta):
-    return T + np.maximum(0.0, xfer_ms(f, n, b, gbps) - eta * T)
+class Model:
+    def __init__(self, df, b, slots):
+        hbm = df[df.arm == "hbm"]
+        self.b, self.slots = b, slots
+        self.prompts = {m: g[["step_ms", "tau", "n_ctx"]].to_numpy() for m, g in hbm.groupby("mode")}
+        r0 = df[(df.arm == "ours") & (df.R == 0)].offload_fraction
+        self.f_full = float(r0.mean()) if len(r0) else 1.0
+
+    def frac(self, R):
+        return (LAYERS - R) / LAYERS * self.f_full
+
+    def tpot(self, mode, R, gbps):
+        out = []
+        for T, tau, n in self.prompts[mode]:
+            t = n * self.b / LAYERS / (gbps * 1e9) * 1e3
+            out.append(pipeline_step(T, R, t, self.slots) / tau)
+        return float(np.mean(out))
+
+    def curve(self, mode, gbps):
+        Rs = list(range(LAYERS, -1, -1))
+        return np.array([self.frac(R) for R in Rs]), np.array([self.tpot(mode, R, gbps) for R in Rs])
 
 
-def fit_link(df, base, b, bw_raw):
-    """Fit the effective link bandwidth and eta jointly from the offloaded runs
-    that slowed down: step - T = f*n*b/B_eff - eta*T (least squares, one B_eff
-    and one eta shared by both modes). Falls back to the raw link-bench
-    bandwidth when too few runs slowed down to fit."""
-    rows = []
-    for _, r in df[(df.arm == "ours") & (df.offload_fraction > 0.01)].iterrows():
-        T = base[r["mode"]]["T"]
-        if r.step_ms > 1.03 * T:
-            rows.append((r.offload_fraction * r.n_ctx * b / 1e9, -T, r.step_ms - T))
-    if len(rows) >= 3:
-        X = np.array([[x, t] for x, t, _ in rows])
-        y = np.array([v for *_, v in rows])
-        (inv_bw, eta), *_ = np.linalg.lstsq(X, y, rcond=None)  # inv_bw in ms per GB
-        if inv_bw > 0:
-            return 1e3 / inv_bw, float(np.clip(eta, 0, 1)), len(rows), "fit"
-    # fallback: raw bandwidth, eta as a lower bound from runs that did not slow down
-    lower = [min(1.0, xfer_ms(r.offload_fraction, r.n_ctx, b, bw_raw) / base[r["mode"]]["T"])
-             for _, r in df[(df.arm == "ours") & (df.offload_fraction > 0.01)].iterrows()]
-    return bw_raw, float(max(lower, default=0.0)), 0, "fallback: raw bandwidth, eta lower bound"
-
-
-def budgets(base, nb, gbps, eta):
-    TN, TS, tau = base["ordinary"]["T"], base["speculative"]["T"], base["speculative"]["tau"]
-    scale = gbps * 1e9 / nb / 1e3  # KV fraction the link moves per ms
-    fN = scale * eta * TN
-    if TS > tau * TN:
-        # speculation is slower than ordinary decoding even with nothing offloaded,
-        # so it has no offload budget relative to that baseline
-        return float(np.clip(fN, 0, 1)), None
-    fS = scale * ((tau * TN - TS) + eta * TS)
-    return float(np.clip(fN, 0, 1)), float(np.clip(fS, 0, 1))
-
-
-def measured_crossing(curve, target):
-    """First offload fraction where measured ms/token rises above target
-    (linear interpolation between measured points)."""
-    f, y = curve.index.values, curve.values
-    if y[0] > target:
-        return 0.0
+def budget(f, y, limit):
+    """Largest offloaded fraction (interpolated) before y first exceeds limit."""
+    if y[0] > limit:
+        return None
     for i in range(1, len(f)):
-        if y[i] > target:
-            return float(f[i - 1] + (target - y[i - 1]) * (f[i] - f[i - 1]) / (y[i] - y[i - 1]))
-    return None  # never crosses within the measured range
+        if y[i] > limit:
+            return float(f[i - 1] + (limit - y[i - 1]) * (f[i] - f[i - 1]) / (y[i] - y[i - 1]))
+    return float(f[-1])
 
 
-def model_crossover(base, nbar, b, gbps, eta):
-    """Offload fraction above which speculative decoding beats ordinary decoding
-    at the same fraction (model). 0.0 = already faster with nothing offloaded."""
-    grid = np.linspace(0, 1, 1001)
-    tp = {m: step_model(base[m]["T"], grid, nbar, b, gbps, eta) / base[m]["tau"]
-          for m in ("ordinary", "speculative")}
-    d = tp["speculative"] - tp["ordinary"]
+def crossover(f, y_spec, y_ord):
+    """Smallest offloaded fraction at which speculative is no slower than ordinary."""
+    d = y_spec - y_ord
     if d[0] <= 0:
         return 0.0
-    idx = np.where(d <= 0)[0]
-    return float(grid[idx[0]]) if len(idx) else None
-
-
-def measured_mode_crossover(df):
-    """Same crossover from the measured means (paired by resident-layer setting)."""
-    d = df.copy()
-    d["R"] = d["resident_layers"].fillna(36) if "resident_layers" in d else 36
-    g = d.groupby(["mode", "R"]).agg(f=("offload_fraction", "mean"), t=("tpot_ms", "mean"))
-    if not {"ordinary", "speculative"} <= set(g.index.get_level_values(0)):
-        return None
-    m = g.loc["ordinary"].join(g.loc["speculative"], lsuffix="_o", rsuffix="_s", how="inner")
-    m = m.assign(f=(m.f_o + m.f_s) / 2, diff=m.t_s - m.t_o).sort_values("f")
-    f, y = m.f.values, m["diff"].values
-    if y[0] <= 0:
-        return 0.0
     for i in range(1, len(f)):
-        if y[i] <= 0:
-            return float(f[i - 1] + (0 - y[i - 1]) * (f[i] - f[i - 1]) / (y[i] - y[i - 1]))
+        if d[i] <= 0:
+            return float(f[i - 1] + (0 - d[i - 1]) * (f[i] - f[i - 1]) / (d[i] - d[i - 1]))
     return None
+
+
+def measured_curves(df):
+    g = df.groupby(["mode", "R"]).agg(f=("offload_fraction", "mean"), t=("tpot_ms", "mean"),
+                                      sd=("tpot_ms", "std"), n=("tpot_ms", "size")).reset_index()
+    g["se"] = g.sd / np.sqrt(g.n)  # standard error of the mean across prompts
+    return {m: s.sort_values("f") for m, s in g.groupby("mode")}
 
 
 # ---------------------------------------------------------------- figures
@@ -176,22 +169,19 @@ def fig_link(lb, out):
     plt.close(fig)
 
 
-def fig_budget(df, base, nbar, b, bw_pcie, bw_proj, eta, out):
+def fig_budget(meas, model, bw_pcie, bw_proj, baseline, out):
     fig, ax = plt.subplots(figsize=(5.5, 3.8))
-    grid = np.linspace(0, 1, 201)
     for mode in ["ordinary", "speculative"]:
-        sub = df[df["mode"] == mode]
-        pts = sub.groupby(sub.offload_fraction.round(2)).tpot_ms.agg(["mean", "std"])
         c = COLORS[mode]
-        ax.errorbar(pts.index, pts["mean"], yerr=pts["std"].fillna(0), fmt="o", color=c,
-                    capsize=3, label=f"{mode}, measured (PCIe)")
-        T, tau = base[mode]["T"], base[mode]["tau"]
-        ax.plot(grid, step_model(T, grid, nbar, b, bw_pcie, eta) / tau, color=c, lw=1.2,
-                label=f"{mode}, model (PCIe)")
-        ax.plot(grid, step_model(T, grid, nbar, b, bw_proj, eta) / tau, color=c, lw=1.6, ls="--",
-                label=f"{mode}, projected (GH200 ratio)")
-    ax.axhline(base["ordinary"]["T"], color="k", lw=1, ls=":",
-               label="ordinary, nothing offloaded")
+        if mode in meas:
+            m = meas[mode]
+            ax.errorbar(m.f, m.t, yerr=m.se.fillna(0), fmt="o", color=c, capsize=3,
+                        label=f"{mode}, measured (PCIe)")
+        f, y = model.curve(mode, bw_pcie)
+        ax.plot(f, y, color=c, lw=1.2, label=f"{mode}, model (PCIe)")
+        f, y = model.curve(mode, bw_proj)
+        ax.plot(f, y, color=c, lw=1.6, ls="--", label=f"{mode}, model (GH200 ratio)")
+    ax.axhline(baseline, color="k", lw=1, ls=":", label="ordinary, nothing offloaded")
     ax.set_yscale("log")
     ax.set_xlim(-0.02, 1.02)
     ax.set_xlabel("fraction of KV cache offloaded")
@@ -206,96 +196,113 @@ def fig_budget(df, base, nbar, b, bw_pcie, bw_proj, eta, out):
 # ---------------------------------------------------------------- main
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--runs", nargs="+", default=["results/midterm_16k.jsonl"])
+    p.add_argument("--runs", nargs="+", default=["results/midterm_8k.jsonl"])
     p.add_argument("--linkbench", default="results/linkbench_*.csv")
     p.add_argument("--c2c-gbps", type=float, default=415.7,
                    help="GH200 pinned->device bandwidth (Fusco et al. 2024, Fig. 5)")
     p.add_argument("--gh200-hbm-gbps", type=float, default=4000.0)
     p.add_argument("--local-hbm-gbps", type=float, default=864.0, help="L40S memory bandwidth")
+    p.add_argument("--slots", type=int, default=2, help="staging slots used in the runs")
+    p.add_argument("--tolerance", type=float, default=0.05,
+                   help="budget = stay within this fraction of ordinary decoding, nothing offloaded")
     p.add_argument("--out", default="figs")
     args = p.parse_args()
     os.makedirs(args.out, exist_ok=True)
 
     df = load_runs(args.runs)
+    hbm = df[df.arm == "hbm"]
+    if set(hbm["mode"]) != {"ordinary", "speculative"}:
+        raise SystemExit("need all-GPU (hbm) runs at block sizes 1 and 16")
     b = int(df.kv_bytes_per_token.iloc[0])
-    nbar = float(df.n_ctx.mean())
-    nb = nbar * b
-    layers = 36  # Qwen3-8B
-    lb, bw_pcie, bw_bytes = link_bandwidth(args.linkbench, nb / layers)
+    lb, bw_pcie = link_bandwidth(args.linkbench)
     ratio = args.c2c_gbps / args.gh200_hbm_gbps
     bw_proj = ratio * args.local_hbm_gbps
     fig_link(lb, args.out)
 
-    hbm = df[df.arm == "hbm"]
-    missing = [m for m in MODES.values() if m not in set(hbm["mode"])]
-    if missing:
-        raise SystemExit(f"need hbm runs for both block sizes 1 and 16; missing {missing}")
-    base = {m: {"T": float(g.step_ms.mean()), "tau": float(g.tau.mean()),
-                "tpot": float(g.tpot_ms.mean())} for m, g in hbm.groupby("mode")}
-    bw_raw = bw_pcie
-    bw_pcie, eta, n_fit, how = fit_link(df, base, b, bw_raw)
-    # carry the copy efficiency we see on PCIe over to the projected link
-    eff = min(1.0, bw_pcie / bw_raw)
-    bw_proj = ratio * args.local_hbm_gbps * eff
-    fN_p, fS_p = budgets(base, nb, bw_pcie, eta)
-    fN_g, fS_g = budgets(base, nb, bw_proj, eta)
-    fig_budget(df, base, nbar, b, bw_pcie, bw_proj, eta, args.out)
+    model = Model(df, b, args.slots)
+    meas = measured_curves(df)
+    baseline = float(hbm[hbm["mode"] == "ordinary"].tpot_ms.mean())
+    limit = (1 + args.tolerance) * baseline
+    fig_budget(meas, model, bw_pcie, bw_proj, baseline, args.out)
 
-    # measured crossings of the "ordinary, nothing offloaded" line
-    cross = {}
-    for mode in ["ordinary", "speculative"]:
-        sub = df[df["mode"] == mode]
-        curve = sub.groupby(sub.offload_fraction.round(2)).tpot_ms.mean().sort_index()
-        c = measured_crossing(curve, base["ordinary"]["tpot"])
-        cross[mode] = (f"{c:.2f}" if c is not None else f">= {curve.index.max():.2f} (never crossed)")
+    # model validation on PCIe: predicted vs measured mean ms/token per configuration
+    errs = []
+    for mode, m in meas.items():
+        for _, r in m.iterrows():
+            pred = model.tpot(mode, int(r.R), bw_pcie)
+            errs.append(abs(pred - r.t) / r.t)
+    err_mean, err_max = 100 * np.mean(errs), 100 * np.max(errs)
 
-    def fmt(x):
-        return "never within 0-1" if x is None else f"{x:.2f}"
+    res = {}
+    for name, bw in [("pcie", bw_pcie), ("gh200", bw_proj)]:
+        (f, yo), (_, ys) = model.curve("ordinary", bw), model.curve("speculative", bw)
+        res[name] = dict(bo=budget(f, yo, limit), bs=budget(f, ys, limit), x=crossover(f, ys, yo))
+    mo, ms_ = meas.get("ordinary"), meas.get("speculative")
+    meas_bo = budget(mo.f.values, mo.t.values, limit)
+    meas_bs = budget(ms_.f.values, ms_.t.values, limit)
+    pair = mo.merge(ms_, on="R", suffixes=("_o", "_s")).assign(f=lambda d: (d.f_o + d.f_s) / 2)
+    pair = pair.sort_values("f")
+    meas_x = crossover(pair.f.values, pair.t_s.values, pair.t_o.values)
 
-    def fmt_b(x):
-        return "none (slower even with nothing offloaded)" if x is None else f"{x:.2f}"
-    xo_meas = measured_mode_crossover(df)
-    xo_pcie = model_crossover(base, nbar, b, bw_pcie, eta)
-    xo_proj = model_crossover(base, nbar, b, bw_proj, eta)
-    off = df[df.arm == "ours"]
-    match = off.matches_hbm.dropna()
-    speedup = base["ordinary"]["tpot"] / base["speculative"]["tpot"]
+    def fb(x):
+        return "none" if x is None else f"{x:.2f}"
+
+    def fx(x):
+        return "never" if x is None else f"{x:.2f}"
+
+    TN = float(hbm[hbm["mode"] == "ordinary"].step_ms.mean())
+    TS = float(hbm[hbm["mode"] == "speculative"].step_ms.mean())
+    tau = float(hbm[hbm["mode"] == "speculative"].tau.mean())
+    spec_tpot = float(hbm[hbm["mode"] == "speculative"].tpot_ms.mean())
+    nbar = float(df.n_ctx.mean())
+    nb = nbar * b
+    t_pcie = nb / LAYERS / (bw_pcie * 1e9) * 1e3
+    t_proj = nb / LAYERS / (bw_proj * 1e9) * 1e3
+    match = df[df.arm == "ours"].matches_hbm.dropna()
+
     lines = [
         "## Table 2 values (paste into the report)\n",
-        "| | PCIe (measured) | GH200 ratio |", "|---|---|---|",
-        f"| Effective link bandwidth B_link (GB/s) | {bw_pcie:.1f} | {bw_proj:.1f} |",
-        f"| KV per sequence nb (GB) | {nb / 1e9:.2f} | {nb / 1e9:.2f} |",
-        f"| Ordinary step T_N (ms) | {base['ordinary']['T']:.1f} | same |",
-        f"| Speculative step T_S (ms) | {base['speculative']['T']:.1f} | same |",
-        f"| Tokens per step tau | {base['speculative']['tau']:.2f} | same |",
-        f"| Hidden fraction eta | {eta:.2f} | same |",
-        f"| Offload budget, ordinary f_N | {fN_p:.2f} | {fN_g:.2f} |",
-        f"| Offload budget, speculative f_S | {fmt_b(fS_p)} | {fmt_b(fS_g)} |",
+        "| | PCIe (measured) | GH200 ratio (model) |", "|---|---|---|",
+        f"| Link bandwidth (GB/s) | {bw_pcie:.1f} | {bw_proj:.1f} |",
+        f"| KV per sequence (GB) | {nb / 1e9:.2f} | {nb / 1e9:.2f} |",
+        f"| Fetch time per layer (ms) | {t_pcie:.2f} | {t_proj:.2f} |",
+        f"| Ordinary step T_N (ms) | {TN:.1f} | same |",
+        f"| Speculative step T_S (ms) | {TS:.1f} | same |",
+        f"| Tokens per step tau | {tau:.2f} | same |",
+        f"| Offload budget, ordinary | {fb(meas_bo)} | {fb(res['gh200']['bo'])} |",
+        f"| Offload budget, speculative | {fb(meas_bs)} | {fb(res['gh200']['bs'])} |",
+        f"| Speculative beats ordinary above | {fx(meas_x)} | {fx(res['gh200']['x'])} |",
+        "",
+        f"(Budget = largest offloaded fraction staying within {100 * args.tolerance:.0f}% of "
+        f"ordinary decoding with nothing offloaded, {baseline:.1f} ms/token; 'none' = already "
+        f"above that with nothing offloaded. Crossover 'never' = speculative stays slower.)",
         "",
         "## Numbers for the text\n",
-        f"- Speculative speedup over ordinary decoding (all on GPU): {speedup:.2f}x "
-        f"({base['ordinary']['tpot']:.1f} -> {base['speculative']['tpot']:.1f} ms/token)",
-        f"- Raw pinned host->GPU bandwidth (linkbench, GPU busy): {bw_raw:.1f} GB/s; "
-        f"link-to-memory ratio 1/{args.local_hbm_gbps / bw_raw:.0f} (GH200: 1/{1 / ratio:.0f})",
-        f"- Effective bandwidth and eta: {how}, from {n_fit} slowed-down runs; "
-        f"copy efficiency {eff:.2f} applied to the GH200-ratio link "
-        f"({ratio * args.local_hbm_gbps:.1f} -> {bw_proj:.1f} GB/s)",
-        f"- Measured crossing of the baseline line: ordinary {cross['ordinary']}, "
-        f"speculative {cross['speculative']}",
-        f"- Model budget on PCIe: ordinary {fN_p:.2f}, speculative {fmt_b(fS_p)}; "
-        f"projected at GH200 ratio: ordinary {fN_g:.2f}, speculative {fmt_b(fS_g)}",
-        f"- Speculative beats ordinary at the same offload fraction above f = "
-        f"{fmt(xo_meas)} (measured), {fmt(xo_pcie)} (model, PCIe), {fmt(xo_proj)} (projected, GH200 ratio)",
-        f"- Link bandwidth taken at {bw_bytes / 2**20:.0f} MiB transfers "
-        f"(closest to one layer's K+V, {nb / layers / 2**20:.0f} MiB)",
-        (f"- Offloaded runs matching all-GPU output token for token: "
-         f"{int(match.sum())}/{len(match)}") if len(match) else "- No offloaded runs to compare",
-        f"- Prompts: {df.prompt_idx.nunique()}, mean context during decoding {nbar:.0f} tokens",
+        f"- All on GPU: ordinary {baseline:.1f} ms/token, speculative {spec_tpot:.1f} ms/token "
+        f"-> speculative is {baseline / spec_tpot:.2f}x the speed of ordinary",
+        f"- Link-to-memory ratio: {bw_pcie:.1f}/{args.local_hbm_gbps:.0f} = "
+        f"1/{args.local_hbm_gbps / bw_pcie:.0f} (GH200: 1/{1 / ratio:.0f})",
+        f"- Per-layer fetch {t_pcie:.2f} ms on PCIe vs per-layer compute "
+        f"{TN / LAYERS:.2f} ms (ordinary) / {TS / LAYERS:.2f} ms (speculative); "
+        f"at GH200 ratio the fetch is {t_proj:.2f} ms",
+        f"- Model validation (no fitted parameters): mean |error| {err_mean:.1f}%, "
+        f"max {err_max:.1f}% over {len(errs)} measured configurations",
+        f"- Budgets on PCIe: measured ordinary {fb(meas_bo)}, speculative {fb(meas_bs)}; "
+        f"model ordinary {fb(res['pcie']['bo'])}, speculative {fb(res['pcie']['bs'])}",
+        f"- Budgets at GH200 ratio (model): ordinary {fb(res['gh200']['bo'])}, "
+        f"speculative {fb(res['gh200']['bs'])}",
+        f"- Speculative beats ordinary at the same offloaded fraction above: measured {fx(meas_x)}, "
+        f"model PCIe {fx(res['pcie']['x'])}, model GH200 ratio {fx(res['gh200']['x'])}",
+        (f"- Offloaded runs matching all-GPU output token for token: {int(match.sum())}/{len(match)}"
+         if len(match) else "- No offloaded runs to compare"),
+        f"- Prompts: {df.prompt_idx.nunique()}, mean context while decoding {nbar:.0f} tokens",
         "",
-        "## Mean over prompts per configuration\n",
-        df.groupby(["mode", "arm", df.offload_fraction.round(2)])[
-            ["tpot_ms", "step_ms", "tau", "h2d_mb_per_step", "peak_gpu_gib"]
-        ].mean().round(2).to_markdown(),
+        "## Mean over prompts per configuration (R = layers kept on the GPU)\n",
+        df.groupby(["mode", "arm", "R"]).agg(
+            offload_fraction=("offload_fraction", "mean"), tpot_ms=("tpot_ms", "mean"),
+            step_ms=("step_ms", "mean"), tau=("tau", "mean"),
+            h2d_mb_per_step=("h2d_mb_per_step", "mean")).round(2)
+        .sort_values(["mode", "arm", "offload_fraction"]).to_markdown(),
         "",
     ]
     text = "\n".join(lines)
