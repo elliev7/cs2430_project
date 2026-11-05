@@ -5,6 +5,10 @@ Inputs: `results/midterm_{8k,16k}.jsonl` (all-GPU step times and tau per prompt,
 `results/layer_times_{8k,16k}.jsonl` (measured c_attn / c_other per layer, prompt and block size,
 L40S, `measure_layers.py`, log in `results/runpod_measure.log`).
 Outputs: `figs_zc_8k/`, `figs_zc_16k/` (`fig_offload_budget_zc.png`, `tables.md`, `zc_results.json`).
+Mechanism figures (`fig_zc_extra.py`): `figs_zc/fig_layer_attn.png` (attention time per layer vs
+the in-place read time) and `figs_zc/fig_eta_sweep.png` (per-token time at full offload vs eta,
+continuous, with eta* = t / mean c_attn: 0.44 at 8K and 0.48 at 16K for speculative steps; for
+ordinary steps eta* is above 1, so zero-copy never hides the read there).
 Commands: see the docstring of `simulate.py`. Tests: `python -m pytest test_simulate.py` (23 pass).
 eta is the only assumed parameter.
 
