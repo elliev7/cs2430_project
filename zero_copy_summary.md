@@ -1,63 +1,74 @@
 # Zero-copy vs copy: simulator comparison at the GH200 bandwidth ratio
 
-Inputs: `results/midterm_{8k,16k}.jsonl` (all-GPU step times and tau per prompt),
-`results/linkbench_NVIDIA_L40S.csv` (13.5 GB/s pinned H2D), Qwen3-8B KV bytes per token.
+Inputs: `results/midterm_{8k,16k}.jsonl` (all-GPU step times and tau per prompt, L40S),
+`results/linkbench_NVIDIA_L40S.csv` (13.5 GB/s pinned H2D), Qwen3-8B KV bytes per token, and
+`results/layer_times_{8k,16k}.jsonl` (measured c_attn / c_other per layer, prompt and block size,
+L40S, `measure_layers.py`, log in `results/runpod_measure.log`).
 Outputs: `figs_zc_8k/`, `figs_zc_16k/` (`fig_offload_budget_zc.png`, `tables.md`, `zc_results.json`).
-Commands: see the docstring of `simulate.py`. Tests: `python -m pytest test_simulate.py` (22 pass).
+Commands: see the docstring of `simulate.py`. Tests: `python -m pytest test_simulate.py` (23 pass).
+eta is the only assumed parameter.
 
-**Status of c_attn.** `measure_layers.py` has not run on the GPU yet (needs the L40S; its hook
-mechanics and output schema are verified by a CPU smoke test on the tiny model, and the simulator's
-measured-input path is covered by `test_simulate.py`). The numbers below use
-the labelled PLACEHOLDER: the HBM-roofline time to read one layer's KV once (0.077 ms at 16K,
-0.037 ms at 8K), which is a lower bound on the real attention time and therefore the pessimistic
-case for zero-copy. Re-run `simulate.py --layer-times results/layer_times_{8k,16k}.jsonl` once the
-measurement exists; nothing else changes. eta is the only assumed parameter.
+## What was measured
+
+Attention time as a share of the decoder-layer time, mean over the six prompts and 36 layers
+(same prompts, same `hbm` arm and the same `dflash_generate` call as the sweep; SDPA attention):
+
+| | ordinary (block 1) | speculative (block 16) |
+|---|---|---|
+| 8K: c_attn per layer | 0.30 ms (31% of T/L) | 0.83 ms (47%) |
+| 16K: c_attn per layer | 0.42 ms (43%) | 1.54 ms (60%) |
+| GH200-ratio fetch per layer, eta = 1 / 0.75 / 0.5 | 0.36 / 0.49 / 0.73 ms (8K), 0.74 / 0.99 / 1.48 ms (16K) | same |
+
+The decoder layers account for 83 to 93% of the step; the remainder (drafter, lm_head, sampling)
+stays in "other" so that f = 0 reproduces the all-GPU step. Five of 864 layer samples exceed T/L
+(isolated outliers, max 1.7 ms) and are clamped to T/L. The pod's whole-step times were 2 to 14%
+lower than Ellie's sweep (different driver and torch build); c_attn is used in milliseconds as
+measured, against her T, which slightly favours zero-copy at 8K ordinary.
 
 ## Where zero-copy beats copy
 
-Nowhere, under the placeholder. At the GH200 ratio the copy branch hides the whole fetch at every
-offloaded fraction for ordinary decoding (budget 0.99 at both contexts), because the per-layer fetch
-(0.74 ms at 16K, 0.36 ms at 8K) is shorter than the per-layer compute (0.96 ms) and the two-slot
-ring plus the boundary prefetch keep one fetch ahead. Zero-copy gives up that lookahead: every
-offloaded layer pays `t/eta - c_attn` in the open, and with the placeholder c_attn that is almost
-the full fetch.
+Nowhere in time, but it ties copy for speculative decoding, and that is the useful result.
 
 | per-token time at full offload, ms | copy GH200 | zero-copy eta=1 | eta=0.75 | eta=0.5 |
 |---|---|---|---|---|
-| 16K ordinary | 35.4 | 58.6 | 67.5 | 85.3 |
-| 16K speculative | 49.5 | 61.9 | 66.7 | 76.2 |
-| 8K ordinary | 35.2 | 46.6 | 51.0 | 59.8 |
-| 8K speculative | 28.7 | 33.8 | 35.8 | 39.7 |
+| 16K speculative | 49.5 | 49.1 | 49.1 | 49.1 |
+| 8K speculative | 28.7 | 28.5 | 28.5 | 28.5 |
+| 16K ordinary | 35.4 | 46.4 | 55.3 | 73.1 |
+| 8K ordinary | 35.2 | 37.5 | 41.7 | 50.4 |
 
-Ordinary offload budgets for zero-copy at the GH200 ratio: 0.07 / 0.05 / 0.03 (16K) and
-0.15 / 0.11 / 0.07 (8K) for eta = 1 / 0.75 / 0.5, against 0.99 for copy. Speculative at 8K keeps a
-0.99 budget down to eta = 0.75 (0.71 at eta = 0.5) only because speculative decoding is already
-faster than the ordinary baseline there, so it has slack to spend. The attention-scale knob (0.5)
-moves nothing by more than 1.5 ms per token, because the placeholder c_attn is already small.
+**Speculative steps: zero-copy ties copy at every eta.** A 16-token verification spends 1.54 ms per
+layer in attention at 16K and 0.83 ms at 8K, which exceeds the in-place read time even at eta = 0.5
+(1.48 ms and 0.73 ms). The read hides inside the attention call, so no staging buffers and no
+lookahead are needed; zero-copy gives the same per-token time with zero staging memory. The
+speculative budget at 8K is 0.99 at all three eta values, as for copy. At 16K it is "none" for both
+branches, because DFlash at that context is slower than ordinary decoding before any offload.
 
-## What it would take for zero-copy to win
+**Ordinary steps: zero-copy loses.** With one query per step the attention call is 0.30 to 0.42 ms,
+below the fetch, so every offloaded layer pays `t/eta - c_attn` in the open. Ordinary budgets at the
+GH200 ratio: 0.64 / 0.24 / 0.11 (8K) and 0.15 / 0.08 / 0.04 (16K) for eta = 1 / 0.75 / 0.5,
+against 0.99 for copy. Copy keeps the lookahead that ordinary decoding needs.
 
-Zero-copy's fetch is hidden only inside the attention call, so it breaks even per layer when
-`c_attn >= t/eta`. At eta = 1 that means attention must be at least 0.74 ms of the 0.96 ms ordinary
-layer at 16K (77% of layer time), or 0.36 of 0.97 ms at 8K (37%). For speculative steps the layer
-budget is larger (2.54 ms at 16K, 1.75 ms at 8K), so the required share drops to 29% and 21%. A
-16-query verification over a 16K context on the HF attention path could plausibly reach that, which
-is exactly why `measure_layers.py` has to run before this comparison is quoted. If the measured
-share is below those thresholds, zero-copy loses at every eta; if above, zero-copy matches copy on
-time while using no staging memory.
+**Sensitivity to an inflated attention path (attn_scale = 0.5).** Halving c_attn leaves the
+speculative tie intact at eta = 1 at both contexts. At eta = 0.75 it costs +1.0 ms per token (8K)
+and +3.9 ms (16K); at eta = 0.5 it costs +5.0 ms (8K) and +13.4 ms (16K). So the tie is robust to
+a 2x overestimate of c_attn when in-kernel loads reach the copy-engine bandwidth, and degrades
+gracefully below that.
 
-## What zero-copy saves
+## Why: lost lookahead vs. saved buffers
 
-Staging memory in the copy branch is two layers of KV per sequence: 127 MiB at 16K and 62 MiB at
-8K for B = 1, scaling linearly (1017 MiB and 500 MiB at B = 8). That is 5.3% of one sequence's KV
-(2.40 GB at 16K), so on its own it does not change the capacity picture; it matters only once the
-time comparison is a tie.
+Copy's advantage is lookahead: two fetches start at the verify-to-draft boundary and each later
+fetch overlaps the whole previous layer, so it can hide a fetch longer than the attention call.
+Zero-copy's advantage is memory: no staging ring, which is 2 layers of KV per sequence, 127 MiB
+(16K) or 62 MiB (8K) at B = 1, scaling linearly to 1017 / 500 MiB at B = 8. That is 5.3% of one
+sequence's KV, so it does not change the capacity picture on its own. The trade therefore goes
+to zero-copy exactly when the attention call is already longer than the read, which the
+measurement shows holds for speculative verification and not for ordinary decoding.
 
 ## Caveats
 
 - Zero-copy on PCIe is reported in `tables.md` as UNVALIDATED: no in-kernel host-read measurement
-  exists on this box, and the modelled result (210 ms/token at 16K full offload) is worse than copy.
+  exists on this box.
 - The copy branch is `analyze.pipeline_step`, imported unchanged; it reproduces the 24 measured
   configurations with mean error 1.3% (16K) and 3.2% (8K), as before.
-- `c_other` is defined as `T/L - c_attn`, so the step work outside the decoder layers (drafter,
-  lm_head, sampling) stays in "other" for both branches and f = 0 reproduces T exactly.
+- c_attn includes the GQA cache expansion that the SDPA path performs; the attn_scale = 0.5 rows
+  bound the effect of that inflation.

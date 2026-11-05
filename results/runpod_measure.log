@@ -1,0 +1,196 @@
+== GPU
+name, memory.total [MiB], driver_version
+NVIDIA L40S, 46068 MiB, 595.91.07
+== DFlash @ 07ebd93 and the pinned stack
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+  /tmp/pip-build-env-9ig4ftu9/overlay/lib/python3.12/site-packages/setuptools/command/editable_wheel.py:354: BuildBackendWarning: Editable installation.
+  !!
+  
+          ********************************************************************************
+          Please be careful with folders in your working directory with the same
+          name as your package as they may take precedence during imports.
+          ********************************************************************************
+  
+  !!
+    with strategy, WheelFile(wheel_path, "w") as wheel_obj:
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+torch 2.13.0+cu130 (CUDA 13.0), transformers 5.15.0
+GPU: NVIDIA L40S
+== models (~18 GB) and SPEED-Bench
+Fetching 15 files:   0%|          | 0/15 [00:00<?, ?it/s]Fetching 15 files: 100%|██████████| 15/15 [00:00<00:00, 1809.92it/s]
+  Qwen/Qwen3-8B -> /workspace/hf/hub/models--Qwen--Qwen3-8B/snapshots/b968826d9c46dd6066d109eabc6255188de91218
+Fetching 9 files:   0%|          | 0/9 [00:00<?, ?it/s]Fetching 9 files: 100%|██████████| 9/9 [00:00<00:00, 1626.68it/s]
+  z-lab/Qwen3-8B-DFlash-b16 -> /workspace/hf/hub/models--z-lab--Qwen3-8B-DFlash-b16/snapshots/9b41424b7109f9c5413454f481b09a82b85333f4
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+configs: ['qualitative', 'throughput_16k', 'throughput_1k', 'throughput_2k', 'throughput_32k', 'throughput_8k', 'throughput_100k']
+throughput_2k: 1536 rows, 639 masked, 897 usable
+throughput_8k: 1536 rows, 736 masked, 800 usable
+throughput_16k: 1536 rows, 750 masked, 786 usable
+== correctness test (must pass)
+device=cuda
+[1] randomized crop stress vs DynamicCache (max |logit diff|):
+  OK  ondemand         diff=0.00e+00 offload_fraction=0.87
+  OK  ours/2slot       diff=0.00e+00 offload_fraction=0.81
+  OK  ours/3slot,R=2   diff=0.00e+00 offload_fraction=0.59
+  OK  ours/tail0       diff=0.00e+00 offload_fraction=1.00
+  OK  ours/noPhase     diff=0.00e+00 offload_fraction=0.87
+[2] dflash_generate end to end (greedy):
+  hbm              tokens= 300 mean_accept=1.00 h2d=   0.00MB d2h=  0.00MB suppressed= 0.00MB
+  hf_offload       tokens= 300 mean_accept=1.00 h2d= 161.53MB d2h=167.78MB suppressed= 0.00MB
+  ondemand         tokens= 300 mean_accept=1.00 h2d= 117.12MB d2h=  0.60MB suppressed= 6.73MB
+  ours/2slot       tokens= 300 mean_accept=1.00 h2d= 117.32MB d2h=  0.60MB suppressed= 6.73MB
+  ours/3slot,R=2   tokens= 300 mean_accept=1.00 h2d=  39.34MB d2h=  0.40MB suppressed= 4.49MB
+  ours/tail0       tokens= 300 mean_accept=1.00 h2d= 160.54MB d2h=  0.77MB suppressed= 6.73MB
+  ours/noPhase     tokens= 300 mean_accept=1.00 h2d= 117.12MB d2h=  0.60MB suppressed= 6.73MB
+  outputs identical across arms: True
+== simulator tests (CPU)
+.......................                                                  [100%]
+23 passed in 1.29s
+== per-layer attention timing
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights: 100%|██████████| 399/399 [00:00<00:00, 10160.39it/s]
+Loading weights:   0%|          | 0/58 [00:00<?, ?it/s]Loading weights: 100%|██████████| 58/58 [00:00<00:00, 10658.50it/s]
+6 prompts, 36 layers, attention implementation sdpa, device cuda:0
+bs= 1 p0 ctx=  7916 steps= 170 step=  29.71 ms  layers=  27.27 ms  attn=  10.60 ms (38.9% of layer time)
+bs= 1 p1 ctx=  7242 steps= 255 step=  30.09 ms  layers=  27.73 ms  attn=  11.09 ms (40.0% of layer time)
+bs= 1 p2 ctx=  8000 steps= 255 step=  29.74 ms  layers=  27.34 ms  attn=  10.65 ms (38.9% of layer time)
+bs= 1 p3 ctx=  8064 steps= 255 step=  29.98 ms  layers=  27.50 ms  attn=  10.75 ms (39.1% of layer time)
+bs= 1 p4 ctx=  7993 steps= 184 step=  29.72 ms  layers=  27.35 ms  attn=  10.64 ms (38.9% of layer time)
+bs= 1 p5 ctx=  8051 steps= 255 step=  31.26 ms  layers=  28.80 ms  attn=  12.10 ms (42.0% of layer time)
+bs=16 p0 ctx=  7916 steps=  78 step=  58.50 ms  layers=  49.09 ms  attn=  29.70 ms (60.5% of layer time)
+bs=16 p1 ctx=  7242 steps= 159 step=  57.44 ms  layers=  47.25 ms  attn=  27.61 ms (58.4% of layer time)
+bs=16 p2 ctx=  8000 steps= 106 step=  58.86 ms  layers=  49.33 ms  attn=  30.01 ms (60.8% of layer time)
+bs=16 p3 ctx=  8064 steps= 147 step=  58.98 ms  layers=  49.52 ms  attn=  30.23 ms (61.0% of layer time)
+bs=16 p4 ctx=  7993 steps=  83 step=  61.15 ms  layers=  51.67 ms  attn=  32.30 ms (62.5% of layer time)
+bs=16 p5 ctx=  8051 steps=  51 step=  60.10 ms  layers=  49.52 ms  attn=  30.21 ms (61.0% of layer time)
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights: 100%|██████████| 399/399 [00:00<00:00, 8757.34it/s]
+Loading weights:   0%|          | 0/58 [00:00<?, ?it/s]Loading weights: 100%|██████████| 58/58 [00:00<00:00, 9163.73it/s]
+6 prompts, 36 layers, attention implementation sdpa, device cuda:0
+bs= 1 p0 ctx= 15940 steps= 255 step=  33.76 ms  layers=  31.26 ms  attn=  14.68 ms (47.0% of layer time)
+bs= 1 p1 ctx= 16386 steps= 255 step=  34.58 ms  layers=  32.18 ms  attn=  15.58 ms (48.4% of layer time)
+bs= 1 p2 ctx= 16067 steps= 255 step=  33.70 ms  layers=  31.35 ms  attn=  14.75 ms (47.1% of layer time)
+bs= 1 p3 ctx= 16025 steps= 255 step=  33.67 ms  layers=  31.32 ms  attn=  14.73 ms (47.0% of layer time)
+bs= 1 p4 ctx= 15892 steps= 255 step=  34.20 ms  layers=  31.86 ms  attn=  15.28 ms (48.0% of layer time)
+bs= 1 p5 ctx= 16528 steps= 255 step=  34.06 ms  layers=  31.64 ms  attn=  15.05 ms (47.6% of layer time)
+bs=16 p0 ctx= 15940 steps= 137 step=  83.98 ms  layers=  73.53 ms  attn=  54.57 ms (74.2% of layer time)
+bs=16 p1 ctx= 16386 steps= 161 step=  86.27 ms  layers=  75.87 ms  attn=  56.92 ms (75.0% of layer time)
+bs=16 p2 ctx= 16067 steps= 140 step=  84.57 ms  layers=  73.90 ms  attn=  54.93 ms (74.3% of layer time)
+bs=16 p3 ctx= 16025 steps= 106 step=  84.28 ms  layers=  73.71 ms  attn=  54.78 ms (74.3% of layer time)
+bs=16 p4 ctx= 15892 steps= 123 step=  84.06 ms  layers=  73.42 ms  attn=  54.46 ms (74.2% of layer time)
+bs=16 p5 ctx= 16528 steps= 152 step=  85.90 ms  layers=  75.31 ms  attn=  56.36 ms (74.8% of layer time)
+== zero-copy simulation on measured inputs
+## Table 2, extended with zero-copy
+
+c_attn source: measured (layer_times_8k.jsonl). eta = ASSUMED fraction of link bandwidth achieved by in-kernel host loads (the only assumed parameter).
+
+| | PCIe measured (copy) | GH200 ratio, copy (model) | GH200 ratio, zero-copy eta=1 | GH200 ratio, zero-copy eta=0.75 | GH200 ratio, zero-copy eta=0.5 |
+|---|---|---|---|---|---|
+| Link bandwidth (GB/s) | 13.5 | 89.8 | 89.8 x 1 | 89.8 x 0.75 | 89.8 x 0.5 |
+| KV per sequence (GB) | 1.18 | 1.18 | 1.18 | 1.18 | 1.18 |
+| Fetch time per layer (ms) | 2.43 | 0.36 | 0.36 | 0.49 | 0.73 |
+| Ordinary step T_N (ms) | 34.9 | same | same | same | same |
+| Speculative step T_S (ms) | 62.9 | same | same | same | same |
+| Tokens per step tau | 2.52 | same | same | same | same |
+| Attention share of layer time, ordinary / speculative | 31% / 47% | 31% / 47% | 31% / 47% | 31% / 47% | 31% / 47% |
+| Offload budget, ordinary | 0.03 | 0.99 | 0.64 | 0.24 | 0.11 |
+| Offload budget, speculative | 0.58 | 0.99 | 0.99 | 0.99 | 0.99 |
+| Speculative beats ordinary above | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 |
+| ms/token at full offload, ordinary | 89.0 | 35.2 | 37.5 | 41.7 | 50.4 |
+| ms/token at full offload, speculative | 42.9 | 28.7 | 28.5 | 28.5 | 28.5 |
+| Staging GPU memory, B=1 (MiB) | 62 | 62 | 0 | 0 | 0 |
+| Staging GPU memory, B=8 (MiB) | 500 | 500 | 0 | 0 | 0 |
+
+(Budget = largest offloaded fraction staying within 5% of ordinary decoding with nothing offloaded, 34.9 ms/token; 'none' = already above that with nothing offloaded. Staging memory = 2 slots x B sequences x one layer of KV at the mean context (7993 tokens).)
+
+## Sensitivity: zero-copy at the GH200 ratio (eta x attention scale)
+
+eta = ASSUMED fraction of link bandwidth achieved by in-kernel host loads (the only assumed parameter). attn_scale multiplies c_attn (0.5 guards against an inflated attention path).
+
+| attn_scale | eta | budget ordinary | budget speculative | spec beats ord above | full-offload ms/token ord | spec | vs copy GH200 ord | spec |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.64 | 0.99 | 0.00 | 37.5 | 28.5 | +2.2 | -0.2 |
+| 1 | 0.75 | 0.24 | 0.99 | 0.00 | 41.7 | 28.5 | +6.5 | -0.2 |
+| 1 | 0.5 | 0.11 | 0.99 | 0.00 | 50.4 | 28.5 | +15.1 | -0.2 |
+| 0.5 | 1 | 0.22 | 0.99 | 0.00 | 42.6 | 28.5 | +7.4 | -0.2 |
+| 0.5 | 0.75 | 0.14 | 0.99 | 0.00 | 47.0 | 29.7 | +11.7 | +1.0 |
+| 0.5 | 0.5 | 0.08 | 0.99 | 0.00 | 55.7 | 33.6 | +20.4 | +5.0 |
+
+## Zero-copy on PCIe (UNVALIDATED)
+
+No in-kernel host-read measurement exists on PCIe; eta=1 assumed. Budget ordinary 0.02, speculative 0.31; full-offload 111.6 / 54.6 ms/token.
+
+## Checks
+
+- Copy branch vs measured: mean |error| 3.2%, max 7.6% over 12 configurations
+- Copy budgets at GH200 ratio: ordinary 0.99, speculative 0.99; on PCIe (model): ordinary 0.09, speculative 0.78
+- Layers with c_attn > T/L (clamped): 666
+- Prompts: 6, mean context while decoding 7993 tokens
+
+## Table 2, extended with zero-copy
+
+c_attn source: measured (layer_times_16k.jsonl). eta = ASSUMED fraction of link bandwidth achieved by in-kernel host loads (the only assumed parameter).
+
+| | PCIe measured (copy) | GH200 ratio, copy (model) | GH200 ratio, zero-copy eta=1 | GH200 ratio, zero-copy eta=0.75 | GH200 ratio, zero-copy eta=0.5 |
+|---|---|---|---|---|---|
+| Link bandwidth (GB/s) | 13.5 | 89.8 | 89.8 x 1 | 89.8 x 0.75 | 89.8 x 0.5 |
+| KV per sequence (GB) | 2.40 | 2.40 | 2.40 | 2.40 | 2.40 |
+| Fetch time per layer (ms) | 4.95 | 0.74 | 0.74 | 0.99 | 1.48 |
+| Ordinary step T_N (ms) | 34.6 | same | same | same | same |
+| Speculative step T_S (ms) | 91.6 | same | same | same | same |
+| Tokens per step tau | 1.90 | same | same | same | same |
+| Attention share of layer time, ordinary / speculative | 43% / 60% | 43% / 60% | 43% / 60% | 43% / 60% | 43% / 60% |
+| Offload budget, ordinary | 0.02 | 0.99 | 0.15 | 0.08 | 0.04 |
+| Offload budget, speculative | none | none | none | none | none |
+| Speculative beats ordinary above | 0.20 | never | never | 0.69 | 0.37 |
+| ms/token at full offload, ordinary | 179.3 | 35.4 | 46.4 | 55.3 | 73.1 |
+| ms/token at full offload, speculative | 97.8 | 49.5 | 49.1 | 49.1 | 49.1 |
+| Staging GPU memory, B=1 (MiB) | 127 | 127 | 0 | 0 | 0 |
+| Staging GPU memory, B=8 (MiB) | 1017 | 1017 | 0 | 0 | 0 |
+
+(Budget = largest offloaded fraction staying within 5% of ordinary decoding with nothing offloaded, 34.6 ms/token; 'none' = already above that with nothing offloaded. Staging memory = 2 slots x B sequences x one layer of KV at the mean context (16268 tokens).)
+
+## Sensitivity: zero-copy at the GH200 ratio (eta x attention scale)
+
+eta = ASSUMED fraction of link bandwidth achieved by in-kernel host loads (the only assumed parameter). attn_scale multiplies c_attn (0.5 guards against an inflated attention path).
+
+| attn_scale | eta | budget ordinary | budget speculative | spec beats ord above | full-offload ms/token ord | spec | vs copy GH200 ord | spec |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 1 | 0.15 | none | never | 46.4 | 49.1 | +11.1 | -0.4 |
+| 1 | 0.75 | 0.08 | none | 0.69 | 55.3 | 49.1 | +19.9 | -0.4 |
+| 1 | 0.5 | 0.04 | none | 0.37 | 73.1 | 49.1 | +37.7 | -0.4 |
+| 0.5 | 1 | 0.09 | none | 0.74 | 53.8 | 49.1 | +18.5 | -0.4 |
+| 0.5 | 0.75 | 0.06 | none | 0.60 | 62.8 | 53.3 | +27.4 | +3.9 |
+| 0.5 | 0.5 | 0.04 | none | 0.45 | 80.6 | 62.9 | +45.2 | +13.4 |
+
+## Zero-copy on PCIe (UNVALIDATED)
+
+No in-kernel host-read measurement exists on PCIe; eta=1 assumed. Budget ordinary 0.01, speculative none; full-offload 197.8 / 114.9 ms/token.
+
+## Checks
+
+- Copy branch vs measured: mean |error| 1.3%, max 4.2% over 12 configurations
+- Copy budgets at GH200 ratio: ordinary 0.99, speculative none; on PCIe (model): ordinary 0.07, speculative none
+- Layers with c_attn > T/L (clamped): 444
+- Prompts: 6, mean context while decoding 16268 tokens
+
+== done
+-rw-r--r-- 1 root root  195348 Nov  5 16:24 results/layer_times_16k.jsonl
+-rw-r--r-- 1 root root  192458 Nov  5 16:21 results/layer_times_8k.jsonl
+
+figs_zc_16k:
+total 132
+drwxr-xr-x  2 501 staff     79 Nov  5 15:28 .
+drwxr-xr-x 11 501 staff   4096 Nov  5 16:19 ..
+-rw-r--r--  1 501 staff 122681 Nov  5 16:24 fig_offload_budget_zc.png
+-rw-r--r--  1 501 staff   2909 Nov  5 16:24 tables.md
+-rw-r--r--  1 501 staff   2141 Nov  5 16:24 zc_results.json
+
+figs_zc_8k:
+total 128
+drwxr-xr-x  2 501 staff     95 Nov  5 15:28 .
+drwxr-xr-x 11 501 staff   4096 Nov  5 16:19 ..
+-rw-r--r--  1 501 staff 117685 Nov  5 16:24 fig_offload_budget_zc.png
+-rw-r--r--  1 501 staff   2893 Nov  5 16:24 tables.md
+-rw-r--r--  1 501 staff   2152 Nov  5 16:24 zc_results.json

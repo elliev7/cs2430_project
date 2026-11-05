@@ -112,7 +112,7 @@ class Simulator:
         r0 = df[(df.arm == "ours") & (df.R == 0)].offload_fraction
         self.f_full = float(r0.mean()) if len(r0) else 1.0
         self.c_attn_of = c_attn_of
-        self.clamped = 0  # layers whose c_attn exceeded T/L
+        self.clamped = set()  # (mode, prompt, layer) whose c_attn exceeded T/L (clamped to T/L)
 
     def frac(self, R):
         return (LAYERS - R) / LAYERS * self.f_full
@@ -131,7 +131,7 @@ class Simulator:
                 s = copy_step(T, R, t, self.slots)
             elif branch == "zero_copy":
                 a = self.c_attn(mode, pi, n)
-                self.clamped += int(np.sum(a > T / LAYERS))
+                self.clamped.update((mode, pi, int(j)) for j in np.flatnonzero(a > T / LAYERS))
                 s = zero_copy_step(T, R, t, a, eta)
             else:
                 raise ValueError(branch)
@@ -333,7 +333,8 @@ def main(argv=None):
         f"- Copy branch vs measured: mean |error| {reg['mean_pct']:.1f}%, max {reg['max_pct']:.1f}% over {reg['n']} configurations",
         f"- Copy budgets at GH200 ratio: ordinary {fb(cg['bo'])}, speculative {fb(cg['bs'])}; on PCIe (model): "
         f"ordinary {fb(res['copy_pcie']['bo'])}, speculative {fb(res['copy_pcie']['bs'])}",
-        f"- Layers with c_attn > T/L (clamped): {sim.clamped}",
+        f"- (mode, prompt, layer) samples with c_attn > T/L, clamped to T/L: {len(sim.clamped)} of "
+        f"{sum(len(v) for v in sim.prompts.values()) * LAYERS}",
         f"- Prompts: {df.prompt_idx.nunique()}, mean context while decoding {nbar:.0f} tokens",
         "",
     ]
