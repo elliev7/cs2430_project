@@ -5,7 +5,9 @@ Inputs: `results/midterm_{8k,16k}.jsonl` (all-GPU step times and tau per prompt)
 Outputs: `figs_zc_8k/`, `figs_zc_16k/` (`fig_offload_budget_zc.png`, `tables.md`, `zc_results.json`).
 Commands: see the docstring of `simulate.py`. Tests: `python -m pytest test_simulate.py` (22 pass).
 
-**Status of c_attn.** `measure_layers.py` has not run yet (needs the L40S). The numbers below use
+**Status of c_attn.** `measure_layers.py` has not run on the GPU yet (needs the L40S; its hook
+mechanics and output schema are verified by a CPU smoke test on the tiny model, and the simulator's
+measured-input path is covered by `test_simulate.py`). The numbers below use
 the labelled PLACEHOLDER: the HBM-roofline time to read one layer's KV once (0.077 ms at 16K,
 0.037 ms at 8K), which is a lower bound on the real attention time and therefore the pessimistic
 case for zero-copy. Re-run `simulate.py --layer-times results/layer_times_{8k,16k}.jsonl` once the

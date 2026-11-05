@@ -1,6 +1,7 @@
 """Unit and regression tests for simulate.py (no GPU). Run: python -m pytest test_simulate.py"""
 
 import glob
+import json
 import os
 
 import numpy as np
@@ -116,6 +117,37 @@ def test_copy_branch_regression(split, mean_limit):
             for mode, m in meas.items() for _, r in m.iterrows()]
     assert len(errs) == 12
     assert 100 * np.mean(errs) <= mean_limit + 0.05  # previously reported mean error, same model
+
+
+def test_measured_layer_times_path_end_to_end(tmp_path):
+    """A layer_times file in measure_layers.py's schema drives the whole simulator."""
+    runs = os.path.join(HERE, "results", "midterm_16k.jsonl")
+    lb = os.path.join(HERE, "results", "linkbench_*.csv")
+    if not os.path.exists(runs) or not glob.glob(lb):
+        pytest.skip("saved L40S inputs not present")
+    df = analyze.load_runs([runs])
+    hbm = df[df.arm == "hbm"]
+    lt = tmp_path / "layer_times_16k.jsonl"
+    rng = np.random.default_rng(1)
+    with open(lt, "w") as f:
+        for r in hbm.itertuples():
+            c = r.step_ms / L
+            for layer in range(L):
+                attn = float(rng.uniform(0.3, 0.9) * c)
+                f.write(json.dumps(dict(dataset=r.dataset, prompt_idx=int(r.prompt_idx),
+                                        prompt_tokens=int(r.prompt_tokens), block_size=int(r.block_size),
+                                        layer=layer, c_attn_ms=attn, c_other_ms=c - attn, c_layer_ms=c,
+                                        n_steps=100)) + "\n")
+    out = tmp_path / "figs"
+    res, grid = sm.main(["--runs", runs, "--linkbench", lb, "--layer-times", str(lt), "--out", str(out)])
+    assert (out / "fig_offload_budget_zc.png").exists() and (out / "tables.md").exists()
+    assert "measured" in (out / "tables.md").read_text() and "PLACEHOLDER" not in (out / "tables.md").read_text()
+    assert len(grid) == 6 and all(g["full_o"] >= 0 for g in grid)
+    # a prompt-length mismatch is refused
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text(lt.read_text().replace(f'"prompt_tokens": {int(hbm.prompt_tokens.iloc[0])}', '"prompt_tokens": 1'))
+    with pytest.raises(SystemExit):
+        sm.load_layer_times(str(bad), df)
 
 
 def test_simulator_zero_copy_matches_all_gpu_at_f0():
