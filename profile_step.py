@@ -110,6 +110,9 @@ def main():
     p.add_argument("--compile", nargs="?", const="default", default=None, metavar="MODE",
                    help="torch.compile the target's decoder layers (step_opt.py): fuses RMSNorm/rotary/MLP elementwise "
                    "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default")
+    p.add_argument("--cuda-graph", action="store_true",
+                   help="replay the target forward as CUDA graphs per (q_len, 256-token KV bucket) (step_opt.GraphTarget). "
+                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. Off by default")
     p.add_argument("--out", default="results/profile.jsonl")
     p.add_argument("--device", default="cuda:0")
     p.add_argument("--tiny", action="store_true", help="CPU smoke test with random tiny models")
@@ -142,6 +145,10 @@ def main():
         ids = tok.encode(chat, return_tensors="pt", add_special_tokens=False).to(device)
     import gqa_attn
     gqa_attn.use(target, args.attn)
+    graph = None
+    if args.cuda_graph:
+        import step_opt
+        graph = step_opt.GraphTarget(target)  # before the timer wrap: replays are timed as one forward
     host_ms = []  # host wall of each target forward (prefill first), no synchronization
     fwd = target.forward
 
@@ -166,9 +173,13 @@ def main():
             if args.prealloc and arm != "hf_offload":
                 knobs["prealloc"] = True
             hook = ko.install(target, arm, max_len=max_len, **knobs)
+            if graph:
+                graph.attach(block_sizes)
             for bs in block_sizes:
                 new_tok = args.steps * (2 if bs > 1 else 1)  # ~steps verify steps at tau~2
                 dm.dflash_generate(draft, target, ids[:, :256], 32, None, block_size=bs)  # warmup
+                if graph:  # untimed pass: captures the graphs (lazy) so the timed runs only replay
+                    dm.dflash_generate(draft, target, ids, new_tok, None, temperature=0.0, block_size=bs)
                 host_ms.clear()
                 res = dm.dflash_generate(draft, target, ids, new_tok, None, temperature=0.0,
                                          block_size=bs, return_stats=True)
@@ -189,7 +200,7 @@ def main():
                 decode_wall = 1e3 * (res.time_per_output_token * res.num_output_tokens
                                      - res0.time_per_output_token * res0.num_output_tokens)
                 row = {
-                    "dataset": args.dataset, "arm": arm, "attn": args.attn, "prealloc": args.prealloc, "compile": args.compile, "resident_layers": r, "block_size": bs,
+                    "dataset": args.dataset, "arm": arm, "attn": args.attn, "prealloc": args.prealloc, "compile": args.compile, "cuda_graph": args.cuda_graph, "resident_layers": r, "block_size": bs,
                     "prompt_tokens": res.num_input_tokens, "steps": steps,
                     "mean_accept": statistics.mean(res.acceptance_lengths) if res.acceptance_lengths else 1.0,
                     "tpot_ms_clean": tpot_clean, "target_cpu_ms_per_step": cpu_fwd, "steps_clean": steps_clean,

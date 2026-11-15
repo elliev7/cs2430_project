@@ -102,6 +102,9 @@ def main():
     p.add_argument("--compile", nargs="?", const="default", default=None, metavar="MODE",
                    help="torch.compile the target's decoder layers (step_opt.py): fuses RMSNorm/rotary/MLP elementwise "
                    "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default")
+    p.add_argument("--cuda-graph", action="store_true",
+                   help="replay the target forward as CUDA graphs per (q_len, 256-token KV bucket) (step_opt.GraphTarget). "
+                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. Off by default")
     p.add_argument("--out", default="results/run.jsonl")
     p.add_argument("--device", default="cuda:0")
     args = p.parse_args()
@@ -121,6 +124,10 @@ def main():
     if args.compile:
         import step_opt
         step_opt.compile_target(target, args.compile)
+    graph = None
+    if args.cuda_graph:
+        import step_opt
+        graph = step_opt.GraphTarget(target)
     block_sizes = [int(x) for x in args.block_sizes.split(",")]
 
     prompts = []
@@ -143,10 +150,14 @@ def main():
             if args.prealloc and arm in ("hbm", "ondemand", "ours", "zerocopy"):
                 knobs = {**knobs, "prealloc": True}
             hook = ko.install(target, arm, max_len=max_len, **knobs)
+            if graph:
+                graph.attach(block_sizes)
             for bs in block_sizes:
                 # warmup: kernels, allocator, pinned pool
                 dm.dflash_generate(draft, target, prompts[0][:, :256], 32, None, block_size=bs)
                 for i, ids in enumerate(prompts):
+                    if graph:  # untimed pass: captures this prompt's graphs (lazy) so the timed run only replays
+                        dm.dflash_generate(draft, target, ids, args.max_new_tokens, stops, temperature=0.0, block_size=bs)
                     hook.stats.reset()
                     if on_gpu:
                         torch.cuda.reset_peak_memory_stats(device)
@@ -160,7 +171,7 @@ def main():
                     steps = max(1, len(res.acceptance_lengths))
                     row = {
                         "dataset": args.dataset, "prompt_idx": i, "prompt_tokens": res.num_input_tokens,
-                        "arm": arm, **knobs, "attn": args.attn, "compile": args.compile, "block_size": bs,
+                        "arm": arm, **knobs, "attn": args.attn, "compile": args.compile, "cuda_graph": args.cuda_graph, "block_size": bs,
                         "output_tokens": res.num_output_tokens,
                         "ttft_s": res.time_to_first_token,
                         "tpot_ms": 1e3 * res.time_per_output_token,

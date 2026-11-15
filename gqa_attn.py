@@ -18,6 +18,7 @@ all the DFlash loop does. Select with `use(model, name)`.
 """
 
 import torch
+import kvoffload
 from transformers import AttentionInterface
 from transformers.integrations.sdpa_attention import sdpa_attention_forward
 
@@ -57,6 +58,19 @@ def dflash_gqa_fold_attention(module, query, key, value, attention_mask, dropout
                               is_causal=None, **kwargs):
     q_len, kv_len = query.shape[2], key.shape[2]
     n_rep = getattr(module, "num_key_value_groups", 1)
+    if kvoffload.STATIC is not None:  # CUDA-graph step: padded K/V, mask from the device-side position
+        b, h, _, d = query.shape
+        qf = query.reshape(b, h // n_rep, n_rep * q_len, d)
+        if q_len == 1 and module.layer_idx not in kvoffload.STATIC.host_layers:
+            # Masked SDPA over folded rows has only Hkv (=8) CTAs at q_len 1 and no split-K, which was 1.7x slower than the
+            # stock decode kernel on the A40. Two batched matmuls read K and V once, unexpanded, and parallelize over KV. (Not used for host-mapped
+            # layers: the strided gemv read was 1.7x slower from mapped host memory on the A40 than the folded SDPA.)
+            s = torch.matmul(qf, key.transpose(-1, -2)) * scaling              # [B, Hkv, n_rep, L]
+            p = torch.softmax(s.masked_fill(~kvoffload.STATIC.mask, float("-inf")), dim=-1, dtype=torch.float32)
+            out = torch.matmul(p.to(query.dtype), value)                        # [B, Hkv, n_rep, D]
+        else:
+            out = _sdpa(qf, key, value, kvoffload.STATIC.mask, scaling, False)
+        return out.reshape(b, h, q_len, d).transpose(1, 2).contiguous(), None
     if q_len == 1 or n_rep == 1:
         return sdpa_attention_forward(module, query, key, value, attention_mask, dropout=dropout,
                                       scaling=scaling, is_causal=is_causal, **kwargs)

@@ -158,6 +158,22 @@ def _make_hf_offload_cache(config, stats):
 # Arms: ondemand / ours
 # ---------------------------------------------------------------------------
 
+class StaticStep:
+    """CUDA-graph capture state (step_opt.GraphTarget). While `STATIC` is set, cache layers write
+    new tokens at device-side positions `idx` ([q] long, = start + arange(q)) with index_copy_ and
+    return fixed-length views of the first `L` rows (L = bucketed length), so nothing in update()
+    depends on a Python int that changes per step. `mask` is the folded attention mask
+    [1, 1, n_rep * q, L] built once per forward from `idx`. Python-side lengths are advanced by
+    the runner after each replay (layer.advance)."""
+
+    def __init__(self, idx, L, mask, host_layers=frozenset()):
+        self.idx, self.L, self.mask = idx, L, mask
+        self.host_layers = host_layers  # layer indices whose K/V are read from mapped host memory
+
+
+STATIC = None
+
+
 class PreallocLayer(DynamicLayer):
     """Resident layer with fixed [B, H, max_len, D] buffers: update() writes new
     tokens in place and returns narrow views, crop() just moves the length. No
@@ -172,14 +188,19 @@ class PreallocLayer(DynamicLayer):
     def lazy_initialization(self, key_states, value_states):
         self.dtype, self.device = key_states.dtype, key_states.device
         b, h, _, d = key_states.shape
-        self.buf_k = key_states.new_empty((b, h, self.max_len, d))
-        self.buf_v = value_states.new_empty((b, h, self.max_len, d))
+        # zeros, not empty: a CUDA-graph step attends over padded rows with weight 0, and 0 * NaN-garbage = NaN
+        self.buf_k = key_states.new_zeros((b, h, self.max_len, d))
+        self.buf_v = value_states.new_zeros((b, h, self.max_len, d))
         self.keys, self.values = self.buf_k[:, :, :0], self.buf_v[:, :, :0]
         self.is_initialized = True
 
     def update(self, key_states, value_states, *args, **kwargs):
         if not self.is_initialized:
             self.lazy_initialization(key_states, value_states)
+        if STATIC is not None:  # graph capture/replay: fixed-address, device-side position
+            self.buf_k.index_copy_(2, STATIC.idx, key_states)
+            self.buf_v.index_copy_(2, STATIC.idx, value_states)
+            return self.buf_k[:, :, :STATIC.L], self.buf_v[:, :, :STATIC.L]
         t = key_states.shape[-2]
         if self.n + t > self.max_len:
             raise RuntimeError(f"sequence {self.n + t} exceeds max_len {self.max_len}; raise --max-len")
@@ -191,6 +212,17 @@ class PreallocLayer(DynamicLayer):
 
     def get_seq_length(self) -> int:
         return self.n if self.is_initialized else 0
+
+    def advance(self, t: int) -> None:
+        """After a CUDA-graph replay wrote t tokens at [n, n + t)."""
+        self.n += t
+        self.keys, self.values = self.buf_k[:, :, :self.n], self.buf_v[:, :, :self.n]
+
+    def reset(self) -> None:
+        """Reuse the same fixed buffers for a new generation (graphs hold their addresses)."""
+        self.n = 0
+        if self.is_initialized:
+            self.keys, self.values = self.buf_k[:, :, :0], self.buf_v[:, :, :0]
 
     def get_max_length(self) -> int:
         return self.max_len
@@ -238,6 +270,11 @@ class HostOffloadLayer(DynamicLayer):
     def update(self, key_states, value_states, *args, **kwargs):
         if not self.is_initialized:
             self.lazy_initialization(key_states, value_states)
+        if STATIC is not None:  # graph mode, zerocopy: everything lives in the mapped host buffer
+            assert self.cache.zerocopy and not self.cache.split_attn
+            self.host_k.index_copy_(0, STATIC.idx, key_states.permute(2, 0, 1, 3))  # [q, B, H, D]
+            self.host_v.index_copy_(0, STATIC.idx, value_states.permute(2, 0, 1, 3))
+            return (self.host_k[:STATIC.L].permute(1, 2, 0, 3), self.host_v[:STATIC.L].permute(1, 2, 0, 3))
         self.tail_k = torch.cat([self.tail_k, key_states], dim=-2)
         self.tail_v = torch.cat([self.tail_v, value_states], dim=-2)
         self.keys, self.values = self.tail_k, self.tail_v
@@ -283,6 +320,10 @@ class HostOffloadLayer(DynamicLayer):
         slot_v[h:h + t].copy_(self.tail_v.permute(2, 0, 1, 3))
         total = h + t
         return slot_k[:total].permute(1, 2, 0, 3), slot_v[:total].permute(1, 2, 0, 3)
+
+    def advance(self, t: int) -> None:
+        """After a CUDA-graph replay (zerocopy, empty tail) wrote t tokens at host [host_len, host_len + t)."""
+        self.host_len += t
 
     def crop(self, tokens_to_remove: int) -> None:
         if not self.is_initialized:

@@ -64,3 +64,171 @@ def compile_target(target, mode="default"):
     for layer in target.model.layers:
         layer.forward = (lambda l: lambda *a, **k: _layer_forward(l, pre, post, *a, **k))(layer)
     return pre, post
+
+
+# ---------------------------------------------------------------------------
+# CUDA graphs
+# ---------------------------------------------------------------------------
+
+class GraphTarget:
+    """--cuda-graph: replay the whole target forward as one CUDA graph per (q_len, KV-length bucket).
+
+    How the dynamic KV length is handled: one graph per bucket of `bucket` tokens (default 256).
+    Inside a graph the KV buffers are the fixed [B, H, max_len, D] preallocated ones (PreallocLayer,
+    or the mapped host buffer for zerocopy), new tokens are written with index_copy_ at a device
+    tensor `start + arange(q)`, and attention runs over the first L rows (L = bucket ceiling) with
+    a mask built on the device from `start`, so rows past the real length contribute exactly 0.
+    Needs --attn dflash_gqa_fold (the only attention function with a padded-mask path) and
+    --prealloc. Supported arms: hbm, ours with all layers resident (e.g. ours:36), zerocopy
+    (no split attention). NOT supported: ours/ondemand with offloaded layers (the H2D copies are
+    sized by a Python host_len that changes every step, and the side-stream pipeline is not captured).
+
+    Python state that replay skips is advanced by hand (`advance`) after each replay. The first call of
+    a generation (prefill, n == 0) and odd q_len (tail of a generation) run eagerly. The caches are
+    reused across generations (`attach` wraps dflash's cache factory) because graphs hold buffer
+    addresses; graphs are captured lazily, so run one untimed generation first.
+    """
+
+    def __init__(self, target, bucket=256):
+        import kvoffload as ko
+        self.ko, self.target, self.bucket = ko, target, bucket
+        if target.config._attn_implementation != "verify_gqa_fold":
+            raise SystemExit("--cuda-graph needs --attn dflash_gqa_fold")
+        self.orig_forward = target.forward
+        target.forward = self
+        c = target.config
+        self.n_rep = c.num_attention_heads // c.num_key_value_heads
+        self.cache = None
+        self.graphs = {}   # (q, L, hidden_states) -> (graph, output)
+        self.inputs = {}   # q -> (input_ids, position_ids, start) static buffers
+        self.pool = None
+        self.replays = 0
+
+    def attach(self, block_sizes):
+        """Call after ko.install(...) for each arm: wrap its cache factory so the cache (and its
+        buffer addresses) survives from one dflash_generate to the next."""
+        import dflash.model as dm
+        inner = dm._make_cache
+        target_config = self.target.config
+        self.sizes = {1, *block_sizes}
+        self.cache, self.graphs, self.pool = None, {}, None
+
+        def make(config):
+            if config is not target_config:
+                return inner(config)
+            if self.cache is None:
+                self.cache = inner(config)
+                self._check(self.cache)
+            else:
+                self._reset(self.cache)
+            return self.cache
+
+        dm._make_cache = make
+
+    @torch.inference_mode()
+    def _check(self, cache):
+        if any(isinstance(l, self.ko.HostOffloadLayer) for l in cache.layers) and not getattr(cache, "zerocopy", False):
+            raise SystemExit("--cuda-graph: the copy pipeline (ours/ondemand with offloaded layers) is not supported; "
+                             "use hbm, ours:36 or zerocopy")
+        for l in cache.layers:  # padded rows are attended with weight 0: they must not hold NaN garbage
+            if isinstance(l, self.ko.HostOffloadLayer):
+                getattr(l.host_k, "cpu_view", l.host_k).zero_()
+                getattr(l.host_v, "cpu_view", l.host_v).zero_()
+        l0 = cache.layers[0]
+        self.max_len = l0.max_len if isinstance(l0, self.ko.PreallocLayer) else l0.host_k.shape[0]
+        if getattr(cache, "split_attn", False):
+            raise SystemExit("--cuda-graph does not support split attention")
+        if not all(isinstance(l, (self.ko.PreallocLayer, self.ko.HostOffloadLayer)) for l in cache.layers):
+            raise SystemExit("--cuda-graph needs --prealloc")
+
+    def _reset(self, cache):
+        for l in cache.layers:
+            if isinstance(l, self.ko.PreallocLayer):
+                l.reset()
+            else:  # zerocopy HostOffloadLayer: host buffers are pooled (fixed addresses); drop state
+                l.host_len = 0
+                l.tail_on_host = 0
+                if l.is_initialized:
+                    l.tail_k, l.tail_v = l.tail_k[..., :0, :], l.tail_v[..., :0, :]
+                    l.keys, l.values = l.tail_k, l.tail_v
+        if hasattr(cache, "issued"):
+            cache.issued, cache.last_layer_idx = 0, -1
+
+    def _ready(self, cache, t):
+        n = cache.get_seq_length()
+        if n == 0 or t not in self.sizes:
+            return False
+        return n + t <= self.max_len
+
+    def _normalize(self, cache):
+        """zerocopy: graph steps keep no HBM tail; push any (prefill) tail to the host buffer first."""
+        for l in getattr(cache, "off_layers", []):
+            if l.is_initialized and l.tail_k.shape[-2] > 0:
+                l.flush(0, 0)
+
+    def _capture(self, key, cache, output_hidden_states):
+        ko = self.ko
+        q, L, _ = key
+        dev = self.target.device
+        if q not in self.inputs:
+            self.inputs[q] = (torch.zeros(1, q, dtype=torch.long, device=dev),
+                              torch.zeros(1, q, dtype=torch.long, device=dev),
+                              torch.zeros(1, dtype=torch.long, device=dev),
+                              torch.arange(q, device=dev))
+        ids, pos, start, ar_q = self.inputs[q]
+        start.fill_(cache.get_seq_length())  # warmup writes rows [n, n + q) of every layer: harmless, rewritten later
+        ar_L = torch.arange(L, device=dev)
+        host_layers = frozenset(l.layer_idx for l in getattr(cache, "off_layers", []))
+
+        def step():
+            idx = start + ar_q                                    # [q] absolute positions of the new tokens
+            vis = ar_L[None, :] <= idx[:, None]                   # [q, L] bottom-right causal over padded rows
+            mask = vis[None].expand(self.n_rep, q, L).reshape(1, 1, self.n_rep * q, L)  # fold: row = r * q + i
+            ko.STATIC = ko.StaticStep(idx, L, mask, host_layers)
+            try:
+                return self.orig_forward(ids, position_ids=pos, past_key_values=cache, use_cache=True,
+                                         output_hidden_states=output_hidden_states)
+            finally:
+                ko.STATIC = None
+
+        s = torch.cuda.Stream()
+        s.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(s):
+            for _ in range(2):  # warmup (also triggers --compile); writes only rows >= n, rewritten later
+                step()
+        torch.cuda.current_stream().wait_stream(s)
+        torch.cuda.synchronize()
+        if self.pool is None:
+            self.pool = torch.cuda.graph_pool_handle()
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g, pool=self.pool):
+            out = step()
+        self.graphs[key] = (g, out, ar_L)  # ar_L: the graph reads it, so it must outlive this call
+
+    def __call__(self, input_ids, position_ids=None, past_key_values=None, use_cache=True,
+                 output_hidden_states=False, **kwargs):
+        cache, t = past_key_values, input_ids.shape[1]
+        if cache is None or kwargs or position_ids is None or cache is not self.cache or not self._ready(cache, t):
+            return self.orig_forward(input_ids, position_ids=position_ids, past_key_values=cache,
+                                     use_cache=use_cache, output_hidden_states=output_hidden_states, **kwargs)
+        self._normalize(cache)
+        n = cache.get_seq_length()
+        L = min(-(-(n + t) // self.bucket) * self.bucket, self.max_len)
+        key = (t, L, bool(output_hidden_states))
+        if key not in self.graphs:
+            self._capture(key, cache, bool(output_hidden_states))
+        g, out, _ = self.graphs[key]
+        ids, pos, start, _ = self.inputs[t]
+        ids.copy_(input_ids)
+        pos.copy_(position_ids)
+        start.fill_(n)
+        g.replay()
+        self.replays += 1
+        for l in cache.layers:
+            l.advance(t)
+        if getattr(cache, "zerocopy", False):  # same accounting as the eager zerocopy path
+            for l in cache.off_layers:
+                nb = 2 * self.ko._nbytes(l.host_k[:l.host_len])
+                cache.stats.zc_read_bytes += nb
+                cache.stats.h2d_bytes += nb
+        return out

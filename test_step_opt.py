@@ -20,14 +20,14 @@ def run(model, make, compiled_model=None, steps=12, prompt_len=200, block=16):
     cache = make()
     ids = torch.randint(0, 128, (1, prompt_len), device=tk.DEVICE)
     outs = [model(ids, position_ids=torch.arange(prompt_len, device=tk.DEVICE)[None],
-                  past_key_values=cache, use_cache=True).logits]
+                  past_key_values=cache, use_cache=True).logits.clone()]
     cache.crop(0)
     start = prompt_len
     for i in range(steps):
         q = block if i % 3 else 1
         blk = torch.randint(0, 128, (1, q), device=tk.DEVICE)
         outs.append(model(blk, position_ids=torch.arange(start, start + q, device=tk.DEVICE)[None],
-                          past_key_values=cache, use_cache=True).logits)
+                          past_key_values=cache, use_cache=True).logits.clone())
         start += random.randint(1, q)
         cache.crop(-(cache.get_seq_length() - start))
     return outs
