@@ -1,7 +1,7 @@
 """
 bench_kv_host_attn.py -- GPU only. KV-stationary kernel vs SDPA (repeat_kv + causal mask, what transformers
 does for a verify block), K/V in HBM and in GPU-mapped pinned host memory, at 8k/16k/32k, one layer.
-Effective GB/s = K+V bytes / time. Appends to results/kernel_bench.csv.
+Effective GB/s = K+V bytes / median time. Appends to results/kernel_bench_stats.csv.
 """
 
 import csv
@@ -17,9 +17,9 @@ HQ, HKV, D, Q = 32, 8, 128, 16
 
 
 def ev_time(fn, iters=20, warm=10):
-    """Median per-iteration ms. A mean over 20 iters is wrecked by one host stall (see below): a single 40-75 ms
-    launch-side stall, seen only once pinned mapped host memory (hostmem.host_tensor) has been allocated in the
-    process, adds 2-4 ms to the mean at a random S. The median ignores it."""
+    """Per-iteration ms stats. A single 40-75 ms launch-side stall appears at a random S once pinned mapped host
+    memory exists in the process; it must stay visible, so report median, mean, max and the count of iterations
+    above 5x the median instead of one number."""
     for _ in range(warm):
         fn()
     torch.cuda.synchronize()
@@ -29,7 +29,9 @@ def ev_time(fn, iters=20, warm=10):
         fn()
     evs[iters].record()
     torch.cuda.synchronize()
-    return sorted(evs[i].elapsed_time(evs[i + 1]) for i in range(iters))[iters // 2]
+    ts = sorted(evs[i].elapsed_time(evs[i + 1]) for i in range(iters))
+    med = ts[iters // 2]
+    return dict(ms=med, mean_ms=sum(ts) / iters, max_ms=ts[-1], n_over_5x=sum(t > 5 * med for t in ts))
 
 
 def sdpa_transformers_like(q, k, v, mask):
@@ -60,11 +62,13 @@ def main():
             err = (kv_host_attn(q, k, v).float().cpu() - ref).abs().max().item()
             for name, fn in (("kernel", lambda: kv_host_attn(q, k, v)), ("sdpa_repeat_kv_mask", lambda: sdpa_transformers_like(q, k, v, mask)),
                              ("sdpa_gqa_nomask", lambda: sdpa_gqa_nomask(q, k, v))):
-                ms = ev_time(fn)
-                rows.append(dict(S=S, place=place, impl=name, ms=round(ms, 3), gbps=round(nbytes / ms / 1e6, 1), kernel_err=f"{err:.1e}"))
+                st = ev_time(fn)
+                rows.append(dict(S=S, place=place, impl=name, ms=round(st["ms"], 3), mean_ms=round(st["mean_ms"], 3),
+                                 max_ms=round(st["max_ms"], 3), n_over_5x=st["n_over_5x"],
+                                 gbps=round(nbytes / st["ms"] / 1e6, 1), kernel_err=f"{err:.1e}"))
                 print(rows[-1], flush=True)
-    new = not os.path.exists("results/kernel_bench.csv")
-    with open("results/kernel_bench.csv", "a", newline="") as f:
+    new = not os.path.exists("results/kernel_bench_stats.csv")
+    with open("results/kernel_bench_stats.csv", "a", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         if new:
             w.writeheader()

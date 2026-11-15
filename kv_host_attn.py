@@ -1,13 +1,15 @@
 """
 kv_host_attn.py -- Triton KV-stationary split-K attention for the DFlash verify block (DirectKV port).
 
-UNTESTED ON GPU. Written on a Mac with no triton; first run is the debug session. Same tiling and math
-as kv_host_attn_ref.py (read that first):
+Tested on an A40 (test_kv_host_attn.py passes, bf16 and fp16; K/V in HBM and bench with mapped host memory).
+NOT tested: the Triton interpreter path (TRITON_INTERPRET=1, not runnable on the dev box), GH200, B > 1.
+Same tiling and math as kv_host_attn_ref.py (read that first):
   grid = (B*Hkv, NSPLIT). Program (bh, s) owns one KV head and key range [s*chunk, (s+1)*chunk).
   Query rows = G q heads x Q block positions padded to BLOCK_M=64, held in registers for the whole loop.
   K/V tiles [BLOCK_N, D] are loaded once each from whatever pointer is passed (HBM or GPU-mapped
   pinned host memory), fp32 accumulation, online softmax. Output: per-split normalised partial O
-  and LSE; the merge is torch (kv_host_attn_ref.merge_lse), a few KB of traffic.
+  and LSE; on CUDA a second Triton kernel (_merge_kernel, NS is a runtime arg) LSE-merges them; on CPU
+  the merge is torch (kv_host_attn_ref.merge_lse).
 Constraints: Q*G <= 64, D = 128 (any pow2 >= 16), K/V fp16/bf16 [S,B,Hkv,D] with unit stride on D.
 """
 
@@ -82,9 +84,9 @@ def _kv_host_attn_kernel(
     tl.store(lse_ptr + base + rows, lse)
 
 
-@triton.jit
+@triton.jit(do_not_specialize=["NS"])  # NS varies with context length: runtime arg, no recompile per value
 def _merge_kernel(
-    o_ptr, lse_ptr, out_ptr, NS: tl.constexpr, R: tl.constexpr, D: tl.constexpr, BLOCK_M: tl.constexpr,
+    o_ptr, lse_ptr, out_ptr, NS, R: tl.constexpr, D: tl.constexpr, BLOCK_M: tl.constexpr,
 ):
     # one program per (b, kv head): LSE-merge the NS partials for its R valid rows (same math as merge_lse)
     bh = tl.program_id(0)
@@ -134,5 +136,5 @@ def kv_host_attn(q, k, v, nsplit=None, scale=None):
         out = merge_lse(o[..., :R, :], lse[..., :R])  # [B,Hkv,R,D]
         return rows_unview(out, Hq, Q).to(q.dtype)
     out = torch.empty_like(q)  # [B,Hq,Q,D]
-    _merge_kernel[(B * Hkv,)](o, lse, out, NS=nsplit, R=R, D=D, BLOCK_M=BLOCK_M)
+    _merge_kernel[(B * Hkv,)](o, lse, out, nsplit, R=R, D=D, BLOCK_M=BLOCK_M)
     return out
