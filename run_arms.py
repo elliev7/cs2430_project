@@ -61,7 +61,12 @@ def arm_grid(args):
                 for s in [int(x) for x in args.num_slots.split(",")]:
                     for phase in [int(x) for x in args.phase_prefetch.split(",")]:
                         grid.append((arm, dict(resident_layers=r, num_slots=s, phase_prefetch=bool(phase),
-                                               tail_keep=args.tail_keep, flush_chunk=args.flush_chunk)))
+                                               tail_keep=args.tail_keep, flush_chunk=args.flush_chunk,
+                                               resident_mode=args.resident_mode)))
+        elif arm == "zerocopy":
+            for r in [int(x) for x in args.resident_layers.split(",")]:
+                grid.append((arm, dict(resident_layers=r, tail_keep=args.tail_keep,
+                                       flush_chunk=args.flush_chunk, resident_mode=args.resident_mode)))
         elif arm == "ondemand":
             grid.append((arm, dict(tail_keep=args.tail_keep, flush_chunk=args.flush_chunk)))
         else:
@@ -79,6 +84,7 @@ def main():
     p.add_argument("--block-sizes", default="16", help="1 = autoregressive baseline")
     p.add_argument("--arms", default="hbm,hf_offload,ondemand,ours")
     p.add_argument("--resident-layers", default="0")
+    p.add_argument("--resident-mode", default="first", help="which R layers stay in HBM: first | last")
     p.add_argument("--num-slots", default="2")
     p.add_argument("--phase-prefetch", default="1", help="'1', '0', or '0,1' to ablate")
     p.add_argument("--tail-keep", type=int, default=64)
@@ -148,6 +154,7 @@ def main():
                         "h2d_mb_per_step": hook.stats.h2d_bytes / 1e6 / steps,
                         "d2h_mb_per_step": hook.stats.d2h_bytes / 1e6 / steps,
                         "suppressed_mb_total": hook.stats.suppressed_bytes / 1e6,
+                        "zc_read_mb_per_step": hook.stats.zc_read_bytes / 1e6 / steps,
                         "kv_bytes_per_token": per_tok,
                         "out_hash": out_hash,
                         "matches_hbm": reference.get((i, bs)) == out_hash if (i, bs) in reference else None,

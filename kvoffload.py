@@ -26,8 +26,16 @@ What "ours" does differently from hf_offload
     `tail_keep` are flushed D2H, in chunks of >= `flush_chunk`.
   * The GPU holds `num_slots` reusable staging buffers instead of one buffer
     per layer, so the KV footprint in HBM is ~num_slots/num_layers of HBM-only.
-  * `resident_layers` keeps the first R layers fully in HBM: this is the
-    offload-fraction knob for the break-even sweep.
+  * `resident_layers` keeps R layers fully in HBM: this is the
+    offload-fraction knob for the break-even sweep. `resident_mode` picks
+    which R ("first" gives the prefetch pipeline slack, "last" gives none).
+
+  zerocopy    (GH200 follow-up, DirectKV-style) no staging slots and no H2D
+              copies at all: the offloaded layers' KV lives in pinned host
+              memory that is mapped into the GPU address space (hostmem.py),
+              and the attention kernel reads it in place over the link. New
+              tokens are written straight into the host buffer. h2d_bytes
+              then counts bytes the kernel read in place (= link traffic).
 
 Limitations (fine for a midterm prototype, say so in the report)
   * Batch size 1 and full-attention models only (Qwen3, Llama), which is what
@@ -44,7 +52,7 @@ import torch
 from transformers import DynamicCache
 from transformers.cache_utils import Cache, DynamicLayer
 
-ARMS = ("hbm", "hf_offload", "ondemand", "ours")
+ARMS = ("hbm", "hf_offload", "ondemand", "ours", "zerocopy")
 
 
 # ---------------------------------------------------------------------------
@@ -58,6 +66,7 @@ class OffloadStats:
     h2d_copies: int = 0
     d2h_copies: int = 0
     suppressed_bytes: int = 0  # rejected KV that never crossed the link
+    zc_read_bytes: int = 0     # zerocopy: bytes attention read in place from host memory
     boundaries: int = 0        # number of crop() calls (~ verify steps + 1)
 
     def reset(self):
@@ -184,8 +193,21 @@ class HostOffloadLayer(DynamicLayer):
         self.tail_v = torch.cat([self.tail_v, value_states], dim=-2)
         self.keys, self.values = self.tail_k, self.tail_v
 
-        slot_k, slot_v = self.cache._slot_of(self.ordinal)
         h, t = self.host_len, self.tail_k.shape[-2]
+        if self.cache.zerocopy:
+            # No slot: append the tail into the host buffer itself and hand the
+            # kernel a view of host memory [0, h + t). Rejected tokens are simply
+            # overwritten on the next update (host_len rolls back in crop()).
+            if h + t > self.host_k.shape[0]:
+                raise RuntimeError(f"sequence {h + t} exceeds max_len {self.host_k.shape[0]}; raise --max-len")
+            self.host_k[h:h + t].copy_(self.tail_k.permute(2, 0, 1, 3))
+            self.host_v[h:h + t].copy_(self.tail_v.permute(2, 0, 1, 3))
+            total = h + t
+            nbytes = 2 * _nbytes(self.host_k[:total])
+            self.cache.stats.zc_read_bytes += nbytes
+            self.cache.stats.h2d_bytes += nbytes
+            return self.host_k[:total].permute(1, 2, 0, 3), self.host_v[:total].permute(1, 2, 0, 3)
+        slot_k, slot_v = self.cache._slot_of(self.ordinal)
         if h + t > slot_k.shape[0]:
             raise RuntimeError(f"sequence {h + t} exceeds max_len {slot_k.shape[0]}; raise --max-len")
         # slot[0:h] already holds the prefix (fetched on the side stream; the
@@ -235,6 +257,14 @@ class HostOffloadLayer(DynamicLayer):
         if self.host_len + n > self.host_k.shape[0]:
             raise RuntimeError("host buffer full; raise --max-len")
         cache = self.cache
+        if cache.zerocopy:
+            # update() already wrote tail[0:n] at host positions [host_len, host_len + n)
+            # on the compute stream, so the data is there; only the bookkeeping moves.
+            self.host_len += n
+            self.tail_k = self.tail_k[..., n:, :]
+            self.tail_v = self.tail_v[..., n:, :]
+            self.keys, self.values = self.tail_k, self.tail_v
+            return
         side = cache.side
         with _stream_ctx(side):
             src_k = self.tail_k[..., :n, :].permute(2, 0, 1, 3).contiguous()
@@ -273,8 +303,14 @@ class OffloadedKVCache(Cache):
         flush_chunk: int = 64,
         prefill_flush_threshold: int = 256,
         stats: OffloadStats | None = None,
+        resident_mode: str = "first",
+        zerocopy: bool = False,
     ):
         num_layers, kv_heads, head_dim = _kv_geometry(config)
+        if resident_mode not in ("first", "last"):
+            raise ValueError("resident_mode must be 'first' or 'last'")
+        self.resident_mode = resident_mode
+        self.zerocopy = zerocopy
         self.device = torch.device(device)
         self.is_cuda = self.device.type == "cuda"
         self.dtype = dtype
@@ -290,8 +326,10 @@ class OffloadedKVCache(Cache):
         if self.is_cuda:
             torch.cuda.synchronize(self.device)  # previous generation is done with the pool
         layers, self.off_layers = [], []
+        R = self.resident_layers
+        resident = set(range(R)) if resident_mode == "first" else set(range(num_layers - R, num_layers))
         for i in range(num_layers):
-            if i < self.resident_layers:
+            if i in resident:
                 layers.append(DynamicLayer())
             else:
                 layer = HostOffloadLayer(self, i, len(self.off_layers))
@@ -300,7 +338,7 @@ class OffloadedKVCache(Cache):
         super().__init__(layers=layers)
 
         n_off = len(self.off_layers)
-        self.num_slots = max(1, min(num_slots, n_off)) if n_off else 0
+        self.num_slots = 0 if zerocopy else (max(1, min(num_slots, n_off)) if n_off else 0)
         shape = (max_len, self.bsz, kv_heads, head_dim)
         self.slot_k = [_pooled(("slot", s, "k", shape, dtype, str(self.device)),
                                lambda: torch.empty(shape, dtype=dtype, device=self.device))
@@ -319,11 +357,19 @@ class OffloadedKVCache(Cache):
         shape = (self.max_len, self.bsz, self.kv_heads, self.head_dim)
         pin = self.is_cuda
 
-        def alloc():
-            return torch.empty(shape, dtype=self.dtype, pin_memory=pin)
+        if self.zerocopy and self.is_cuda:
+            import hostmem  # cudaHostAlloc(mapped) + device pointer, as a CUDA tensor (.cpu_view = host side)
 
-        return (_pooled(("host", layer_idx, "k", shape, self.dtype), alloc),
-                _pooled(("host", layer_idx, "v", shape, self.dtype), alloc))
+            def alloc():
+                return hostmem.host_tensor(shape, self.dtype)
+            mode = "zc"
+        else:
+            def alloc():
+                return torch.empty(shape, dtype=self.dtype, pin_memory=pin)
+            mode = "pinned"
+
+        return (_pooled(("host", layer_idx, "k", shape, self.dtype, mode), alloc),
+                _pooled(("host", layer_idx, "v", shape, self.dtype, mode), alloc))
 
     def _slot_of(self, ordinal):
         s = ordinal % self.num_slots
@@ -341,7 +387,7 @@ class OffloadedKVCache(Cache):
         ordinal j reuses the slot of ordinal j - num_slots, whose attention is
         already enqueued on the compute stream when this runs."""
         k = min(k, len(self.off_layers))
-        if self.issued >= k:
+        if self.zerocopy or self.issued >= k:
             return
         if self.is_cuda:
             self.side.wait_stream(torch.cuda.current_stream(self.device))
@@ -433,6 +479,8 @@ class OffloadedKVCache(Cache):
             "kv_host_bytes": host,
             "staging_slot_bytes": slots,
             "offload_fraction": host / total if total else 0.0,
+            "resident_mode": self.resident_mode,
+            "zerocopy": self.zerocopy,
         }
 
 
@@ -446,11 +494,13 @@ def make_cache(arm, config, *, device, dtype=torch.bfloat16, max_len=None, stats
         cache = DynamicCache(config=config)
     elif arm == "hf_offload":
         cache = _make_hf_offload_cache(config, stats)
-    elif arm in ("ondemand", "ours"):
+    elif arm in ("ondemand", "ours", "zerocopy"):
         if max_len is None:
             raise ValueError("max_len is required for offloaded arms")
         if arm == "ondemand":
             knobs = {**knobs, "num_slots": 1, "phase_prefetch": False}
+        if arm == "zerocopy":
+            knobs = {**knobs, "zerocopy": True, "num_slots": 0, "phase_prefetch": False}
         cache = OffloadedKVCache(config, max_len=max_len, device=device, dtype=dtype, stats=stats, **knobs)
     else:
         raise ValueError(f"unknown arm {arm!r}; choose from {ARMS}")

@@ -41,6 +41,9 @@ def offload_variants():
         ("ours/3slot,R=2", dict(arm="ours", num_slots=3, resident_layers=2)),
         ("ours/tail0", dict(arm="ours", num_slots=2, tail_keep=0, flush_chunk=0)),
         ("ours/noPhase", dict(arm="ours", num_slots=2, phase_prefetch=False)),
+        ("ours/R=2,last", dict(arm="ours", num_slots=2, resident_layers=2, resident_mode="last")),
+        ("zerocopy", dict(arm="zerocopy")),
+        ("zerocopy/R=3", dict(arm="zerocopy", resident_layers=3)),
     ]
 
 

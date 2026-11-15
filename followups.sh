@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# followups.sh -- GH200 follow-up experiments, serial, bounded, resumable (results/.done/f_<stage>).
+#   bash followups.sh                 # all stages below in order
+#   bash followups.sh zc16 evict      # only these
+# Each stage prints its wall time. Knobs: N (prompts per config, default 4).
+set -uo pipefail
+cd "$(dirname "$0")"
+source .venv/bin/activate
+N=${N:-4}
+STAGES=${*:-"hostmem smread profile zc16 zc8 layers evict zc32 summarize"}
+mkdir -p results/.done logs
+LOG=logs/followups_$(date +%m%d_%H%M).log
+exec > >(tee -a "$LOG") 2>&1
+RUN="python run_arms.py --max-new-tokens 256"
+echo "START $(date -u +%FT%TZ)" >> logs/followups_status.txt
+
+stage_hostmem()  { python -c "import hostmem; hostmem.selftest()"; }
+stage_smread()   { python sm_read_bench.py; }
+stage_profile()  { rm -f results/profile_16k.jsonl
+                   python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
+                       --block-sizes 1,16 --steps 10 --out results/profile_16k.jsonl; }
+stage_zc16()     { rm -f results/zc_16k.jsonl
+                   $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
+                        --resident-layers 0,18 --block-sizes 1,16 --out results/zc_16k.jsonl; }
+stage_zc8()      { rm -f results/zc_8k.jsonl
+                   $RUN --dataset speed:throughput_8k --max-samples "$N" --arms hbm,ours,zerocopy \
+                        --resident-layers 0,18 --block-sizes 1,16 --out results/zc_8k.jsonl; }
+stage_layers()   { for c in 8k 16k; do rm -f "results/layer_times_$c.jsonl"
+                     python measure_layers.py --dataset "speed:throughput_$c" --max-samples "$N" \
+                         --block-sizes 1,16 --out "results/layer_times_$c.jsonl"; done; }
+stage_evict()    { rm -f results/evict_16k.jsonl
+                   # policy = (which layers resident, how many recent tokens stay in HBM per layer)
+                   for tk in 2048 8192; do
+                     $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
+                          --resident-layers 0 --tail-keep "$tk" --block-sizes 1,16 --out results/evict_16k.jsonl; done
+                   $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
+                        --resident-layers 18 --resident-mode last --block-sizes 1,16 --out results/evict_16k.jsonl; }
+stage_zc32()     { rm -f results/zc_32k.jsonl
+                   $RUN --dataset speed:throughput_32k --max-samples 3 --arms hbm,ours,zerocopy \
+                        --resident-layers 0 --block-sizes 1,16 --out results/zc_32k.jsonl; }
+stage_summarize(){ python summarize_followups.py; }
+
+for s in $STAGES; do
+  declare -F "stage_$s" >/dev/null || { echo "unknown stage $s"; exit 1; }
+done
+rc=0
+for s in $STAGES; do
+  if [[ -f results/.done/f_$s && $s != summarize ]]; then echo "--- skip $s (done)"; continue; fi
+  echo; echo "=== $s  $(date '+%a %H:%M') ==="; t0=$SECONDS
+  if "stage_$s"; then touch "results/.done/f_$s"; echo "=== $s ok in $(( (SECONDS - t0) / 60 )) min"
+  else rc=1; echo "=== $s FAILED after $(( (SECONDS - t0) / 60 )) min (continuing with the next stage)"; echo "FAILED $s $(date -u +%FT%TZ)" >> logs/followups_status.txt; fi
+done
+echo "EXIT=$rc $(date -u +%FT%TZ)" >> logs/followups_status.txt
+echo "All stages attempted, rc=$rc. Log: $LOG"
