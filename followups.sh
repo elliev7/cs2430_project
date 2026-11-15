@@ -7,7 +7,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 source .venv/bin/activate
 N=${N:-4}
-STAGES=${*:-"hostmem smread profile zc16 zc8 layers evict zc32 summarize"}
+STAGES=${*:-"hostmem smread profile zc16 zc8 layers evict zc32 kernel summarize"}
 mkdir -p results/.done logs
 LOG=logs/followups_$(date +%m%d_%H%M).log
 exec > >(tee -a "$LOG") 2>&1
@@ -38,6 +38,7 @@ stage_evict()    { rm -f results/evict_16k.jsonl
 stage_zc32()     { rm -f results/zc_32k.jsonl
                    $RUN --dataset speed:throughput_32k --max-samples 3 --arms hbm,ours,zerocopy \
                         --resident-layers 0 --block-sizes 1,16 --out results/zc_32k.jsonl; }
+stage_kernel()    { python test_kv_host_attn.py && python bench_kv_host_attn.py; }
 stage_summarize(){ python summarize_followups.py; }
 
 for s in $STAGES; do
