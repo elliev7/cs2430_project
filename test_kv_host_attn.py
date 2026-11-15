@@ -57,7 +57,8 @@ def test_kernel():
     dev = "cuda" if torch.cuda.is_available() and not interp else "cpu"
     cases = [(300, 16, 1, torch.float16), (300, 16, 3, torch.float16), (200, 5, 2, torch.float16), (130, 1, 2, torch.float16)]
     if dev == "cuda":
-        cases += [(8192, 16, None, torch.bfloat16), (8192, 16, None, torch.float16), (16385, 16, None, torch.bfloat16)]
+        cases += [(8192, 16, None, torch.bfloat16), (8192, 16, None, torch.float16), (16385, 16, None, torch.bfloat16),
+                  (16384, 16, 37, torch.bfloat16), (16384, 16, None, torch.bfloat16), (32768, 16, None, torch.bfloat16)]
     for S, Q, nsplit, dt in cases:
         q, k, v = mk(S, Q, dt, dev)
         out = kv_host_attn(q, k, v, nsplit=nsplit).float().cpu()

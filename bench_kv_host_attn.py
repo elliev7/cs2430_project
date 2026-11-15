@@ -16,17 +16,20 @@ from kv_host_attn_ref import sdpa_ref
 HQ, HKV, D, Q = 32, 8, 128, 16
 
 
-def ev_time(fn, iters=20, warm=3):
+def ev_time(fn, iters=20, warm=10):
+    """Median per-iteration ms. A mean over 20 iters is wrecked by one host stall (see below): a single 40-75 ms
+    launch-side stall, seen only once pinned mapped host memory (hostmem.host_tensor) has been allocated in the
+    process, adds 2-4 ms to the mean at a random S. The median ignores it."""
     for _ in range(warm):
         fn()
     torch.cuda.synchronize()
-    s, e = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
-    s.record()
-    for _ in range(iters):
+    evs = [torch.cuda.Event(enable_timing=True) for _ in range(iters + 1)]
+    for i in range(iters):
+        evs[i].record()
         fn()
-    e.record()
+    evs[iters].record()
     torch.cuda.synchronize()
-    return s.elapsed_time(e) / iters
+    return sorted(evs[i].elapsed_time(evs[i + 1]) for i in range(iters))[iters // 2]
 
 
 def sdpa_transformers_like(q, k, v, mask):

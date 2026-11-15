@@ -82,6 +82,33 @@ def _kv_host_attn_kernel(
     tl.store(lse_ptr + base + rows, lse)
 
 
+@triton.jit
+def _merge_kernel(
+    o_ptr, lse_ptr, out_ptr, NS: tl.constexpr, R: tl.constexpr, D: tl.constexpr, BLOCK_M: tl.constexpr,
+):
+    # one program per (b, kv head): LSE-merge the NS partials for its R valid rows (same math as merge_lse)
+    bh = tl.program_id(0)
+    nsb = tl.num_programs(0)
+    rows = tl.arange(0, BLOCK_M)
+    ok = rows < R
+    d = tl.arange(0, D)
+    m = tl.full([BLOCK_M], float("-inf"), dtype=tl.float32)
+    for s in range(NS):
+        m = tl.maximum(m, tl.load(lse_ptr + (s * nsb + bh) * BLOCK_M + rows, mask=ok, other=float("-inf")))
+    m_safe = tl.where(m == float("-inf"), 0.0, m)
+    l = tl.zeros([BLOCK_M], dtype=tl.float32)
+    acc = tl.zeros([BLOCK_M, D], dtype=tl.float32)
+    for s in range(NS):
+        base = (s * nsb + bh) * BLOCK_M + rows
+        w = tl.exp(tl.load(lse_ptr + base, mask=ok, other=float("-inf")) - m_safe)  # -inf lse -> weight 0
+        o = tl.load(o_ptr + base[:, None] * D + d[None, :], mask=ok[:, None], other=0.0)
+        l += w
+        acc += w[:, None] * o
+    res = acc / tl.where(l > 0, l, 1.0)[:, None]
+    # out [B,Hq,Q,D] contiguous == [B*Hkv, R, D] since row r = g*Q + qi
+    tl.store(out_ptr + (bh * R + rows)[:, None] * D + d[None, :], res.to(out_ptr.dtype.element_ty), mask=ok[:, None])
+
+
 def kv_host_attn(q, k, v, nsplit=None, scale=None):
     """q [B,Hq,Q,D] (HBM), k/v [S,B,Hkv,D] (HBM or mapped host). Returns [B,Hq,Q,D] in q.dtype."""
     B, Hq, Q, D = q.shape
@@ -91,6 +118,8 @@ def kv_host_attn(q, k, v, nsplit=None, scale=None):
     assert q.is_contiguous()
     scale = scale if scale is not None else 1.0 / math.sqrt(D)
     if nsplit is None:  # fill the machine: ~4 programs per SM across B*Hkv heads, at least 1 tile each
+        # Kept for mapped-host K/V (more programs in flight hide PCIe latency). For HBM K/V the A40 kernel-only
+        # sweep prefers ~1 program per SM (nsplit=8 here: 0.071/0.129/0.243 ms vs 0.086/0.156/0.291 at 32-48).
         sms = torch.cuda.get_device_properties(q.device).multi_processor_count if q.is_cuda else 4
         nsplit = max(1, min(S // BLOCK_N, (4 * sms) // (B * Hkv)))
     chunk = triton.cdiv(triton.cdiv(S, nsplit), BLOCK_N) * BLOCK_N
@@ -101,5 +130,9 @@ def kv_host_attn(q, k, v, nsplit=None, scale=None):
         q, k, v, o, lse, S, chunk, scale, k.stride(0), k.stride(1), k.stride(2),
         Hq=Hq, Hkv=Hkv, Q=Q, D=D, BLOCK_M=BLOCK_M, BLOCK_N=BLOCK_N)
     R = G * Q
-    out = merge_lse(o[..., :R, :], lse[..., :R])  # [B,Hkv,R,D]
-    return rows_unview(out, Hq, Q).to(q.dtype)
+    if not q.is_cuda:  # interpreter / CPU: torch merge
+        out = merge_lse(o[..., :R, :], lse[..., :R])  # [B,Hkv,R,D]
+        return rows_unview(out, Hq, Q).to(q.dtype)
+    out = torch.empty_like(q)  # [B,Hq,Q,D]
+    _merge_kernel[(B * Hkv,)](o, lse, out, NS=nsplit, R=R, D=D, BLOCK_M=BLOCK_M)
+    return out
