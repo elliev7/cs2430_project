@@ -4,8 +4,11 @@ profile_step.py -- where does a decode step go? torch.profiler over a few DFlash
   python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
       --block-sizes 1,16 --steps 10 --out results/profile_16k.jsonl
 
-Per (arm, block size): warmup, one UNprofiled generate (clean tpot), then one generate of
-about `steps` verify steps under torch.profiler (CPU + CUDA). One JSON line per config:
+Per (arm, block size): warmup, one UNprofiled generate (clean tpot), then TWO profiled
+generates: prefill + ~`steps` verify steps, and prefill + 1 step. Decode-only numbers are the
+per-kernel difference (greedy decoding is deterministic, so the prefill is identical), divided
+by the difference in verify steps. "Command Buffer Full" (CPU stalled on a full launch queue)
+is reported separately, not as kernel time. One JSON line per config:
   tpot_ms_clean       unprofiled ms per token (same as run_arms.py measures)
   step_ms_profiled    wall per verify step under the profiler (inflated by profiling)
   gpu_ms_per_step     sum of self device time of all kernels / steps  (GPU busy time)
@@ -36,25 +39,51 @@ def parse_arms(spec):
     return out
 
 
-def summarize(prof, steps):
-    ka = prof.key_averages()
-    gpu_us = 0.0
+API = ("cudaMalloc", "cudaFree", "cudaMemcpyAsync", "cudaStreamSynchronize", "cudaDeviceSynchronize",
+       "cudaLaunchKernel", "cudaStreamWaitEvent", "cudaEventRecord")
+
+
+def table(prof):
+    """key -> [self device us, count, self cpu us] for every profiler key."""
+    out = {}
+    for e in prof.key_averages():
+        out[e.key] = [getattr(e, "self_device_time_total", 0.0) or 0.0, e.count, e.self_cpu_time_total]
+    return out
+
+
+def summarize(full, pre, steps):
+    """Decode-only per-step numbers: (full run - prefill-only run) / steps."""
+    gpu_us = memcpy_us = cbf_us = 0.0
     launches = 0
     kernels = []
-    api = {"cudaMalloc": 0, "cudaFree": 0, "cudaMemcpyAsync": 0, "cudaStreamSynchronize": 0,
-           "cudaDeviceSynchronize": 0, "cudaLaunchKernel": 0}
-    for e in ka:
-        n = e.key
+    api = {k: 0 for k in API}
+    cpu_us = 0.0
+    for n, (dev, cnt, cpu) in full.items():
+        d0, c0, cpu0 = pre.get(n, (0.0, 0, 0.0))
+        dev, cnt, cpu = dev - d0, cnt - c0, cpu - cpu0
         if n in api:
-            api[n] += e.count
-        dev = getattr(e, "self_device_time_total", 0.0) or 0.0
-        if dev > 0 and not n.startswith("cuda") and not n.startswith("aten::") and not n.startswith("Profiler"):
+            api[n] += cnt
+        if n.startswith("aten::") or n.startswith("Profiler") or n.startswith("cuda"):
+            if n.startswith("aten::"):
+                cpu_us += cpu
+            continue
+        if n == "Command Buffer Full":
+            cbf_us += dev
+            continue
+        if dev <= 0:
+            continue
+        if n.startswith("Memcpy") or n.startswith("Memset"):
+            memcpy_us += dev
+        else:
             gpu_us += dev
-            launches += e.count
-            kernels.append((n[:90], dev / 1e3 / steps, e.count / steps))
+            launches += cnt
+        kernels.append((n[:90], dev / 1e3 / steps, cnt / steps))
     kernels.sort(key=lambda x: -x[1])
     return {
-        "gpu_ms_per_step": gpu_us / 1e3 / steps,
+        "gpu_ms_per_step": gpu_us / 1e3 / steps,          # kernels, compute stream mostly
+        "memcpy_ms_per_step": memcpy_us / 1e3 / steps,    # copy engine, side stream (overlaps)
+        "cmdbuf_full_ms_per_step": cbf_us / 1e3 / steps,  # CPU blocked because the GPU queue was full
+        "cpu_aten_ms_per_step": cpu_us / 1e3 / steps,     # CPU-side time inside aten ops (dispatch)
         "launches_per_step": launches / steps,
         **{f"{k}_per_step": v / steps for k, v in api.items()},
         "top_kernels": kernels[:12],
@@ -122,8 +151,14 @@ def main():
                     res = dm.dflash_generate(draft, target, ids, new_tok, None, temperature=0.0,
                                              block_size=bs, return_stats=True)
                     wall = time.perf_counter() - t0
-                steps = max(1, len(res.acceptance_lengths))
-                decode_wall = 1e3 * res.time_per_output_token * res.num_output_tokens
+                full = table(prof)
+                with profile(activities=acts) as prof0:  # prefill + one verify step, same prompt
+                    res0 = dm.dflash_generate(draft, target, ids, 1, None, temperature=0.0,
+                                              block_size=bs, return_stats=True)
+                pre = table(prof0)
+                steps = max(1, len(res.acceptance_lengths) - len(res0.acceptance_lengths))
+                decode_wall = 1e3 * (res.time_per_output_token * res.num_output_tokens
+                                     - res0.time_per_output_token * res0.num_output_tokens)
                 row = {
                     "dataset": args.dataset, "arm": arm, "resident_layers": r, "block_size": bs,
                     "prompt_tokens": res.num_input_tokens, "steps": steps,
@@ -131,13 +166,14 @@ def main():
                     "tpot_ms_clean": tpot_clean, "steps_clean": steps_clean,
                     "step_ms_profiled": decode_wall / steps,
                     "wall_s_profiled": wall,
-                    **summarize(prof, steps),
+                    **summarize(full, pre, steps),
                 }
                 row["gpu_busy_frac"] = row["gpu_ms_per_step"] / row["step_ms_profiled"] if row["step_ms_profiled"] else None
                 f.write(json.dumps(row) + "\n")
                 f.flush()
                 print(f"{arm:9s} R={r:2d} bs={bs:2d}: tpot {tpot_clean:7.2f} ms clean | step {row['step_ms_profiled']:7.2f} ms "
                       f"profiled, GPU {row['gpu_ms_per_step']:6.2f} ms ({100 * (row['gpu_busy_frac'] or 0):4.1f}% busy), "
+                      f"memcpy {row['memcpy_ms_per_step']:5.2f} ms, cmdbuf-full {row['cmdbuf_full_ms_per_step']:5.2f} ms, "
                       f"{row['launches_per_step']:6.0f} launches, malloc {row['cudaMalloc_per_step']:.1f} "
                       f"free {row['cudaFree_per_step']:.1f} sync {row['cudaStreamSynchronize_per_step']:.1f}/step")
                 for name, ms, cnt in row["top_kernels"][:6]:

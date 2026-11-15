@@ -39,9 +39,10 @@ for name, df in (("Zero-copy vs copy pipeline vs HBM", runs), ("Eviction policy 
 
 prof = load("results/profile_*.jsonl")
 if prof is not None:
-    cols = ["dataset", "arm", "resident_layers", "block_size", "tpot_ms_clean", "step_ms_profiled", "gpu_ms_per_step",
-            "gpu_busy_frac", "launches_per_step", "cudaMalloc_per_step", "cudaFree_per_step", "cudaStreamSynchronize_per_step"]
-    parts.append("## Step profile (torch.profiler)\n\n" + prof[cols].round(3).to_markdown(index=False) + "\n")
+    cols = [c for c in ["dataset", "arm", "resident_layers", "block_size", "tpot_ms_clean", "step_ms_profiled", "gpu_ms_per_step",
+            "memcpy_ms_per_step", "cmdbuf_full_ms_per_step", "cpu_aten_ms_per_step", "gpu_busy_frac", "launches_per_step",
+            "cudaMalloc_per_step", "cudaFree_per_step", "cudaStreamSynchronize_per_step"] if c in prof]
+    parts.append("## Step profile (torch.profiler, decode steps only)\n\n" + prof[cols].round(3).to_markdown(index=False) + "\n")
     for _, r in prof.iterrows():
         parts.append(f"<details><summary>top kernels: {r['arm']} R={r['resident_layers']} bs={r['block_size']}</summary>\n\n"
                      + "\n".join(f"- {ms:.3f} ms/step x{cnt:.1f} `{n}`" for n, ms, cnt in r["top_kernels"][:8]) + "\n\n</details>\n")
