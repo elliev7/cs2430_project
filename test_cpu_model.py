@@ -21,8 +21,7 @@ def test_fit_reproduces_gh200_sweep():
     df = __import__("pandas").concat([cm.load(f"{GH}/sweep_{c}.jsonl") for c in ("8k", "16k")], ignore_index=True)
     _, bw = analyze.link_bandwidth(f"{GH}/linkbench_NVIDIA_GH200_480GB.csv")
     b = int(df.kv_bytes_per_token.iloc[0])
-    cm.fit.bw, cm.fit.b = bw, b
-    cpu = cm.fit(f"{GH}/profile_16k.jsonl", df)
+    cpu = cm.fit(f"{GH}/profile_16k.jsonl", df, bw, b)
     assert 0 < cpu.a < 1 and cpu.u > 0
     ev = cm.evaluate(df, cpu, bw, b)
     assert ev.new_err.abs().mean() < 3.0  # in-sample
