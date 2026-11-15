@@ -29,12 +29,16 @@ def ev_time(fn, iters=20, warm=3):
     return s.elapsed_time(e) / iters
 
 
-def sdpa_transformers_like(q, k, v):
-    S = k.shape[0]
+def sdpa_transformers_like(q, k, v, mask):
     kk = k.permute(1, 2, 0, 3).repeat_interleave(HQ // HKV, dim=1)  # repeat_kv: reads (and expands) K/V
     vv = v.permute(1, 2, 0, 3).repeat_interleave(HQ // HKV, dim=1)
-    mask = torch.arange(S, device=q.device)[None, :] <= (S - Q + torch.arange(Q, device=q.device))[:, None]
     return torch.nn.functional.scaled_dot_product_attention(q, kk, vv, attn_mask=mask)
+
+
+def sdpa_gqa_nomask(q, k, v):
+    # the path every arm takes after T1: enable_gqa, no mask (timing only; not causal for Q=16)
+    return torch.nn.functional.scaled_dot_product_attention(
+        q, k.permute(1, 2, 0, 3), v.permute(1, 2, 0, 3), enable_gqa=True)
 
 
 def main():
@@ -45,12 +49,14 @@ def main():
         q = torch.randn(1, HQ, Q, D, device="cuda", dtype=dt)
         kh, vh = torch.randn(S, 1, HKV, D, device="cuda", dtype=dt), torch.randn(S, 1, HKV, D, device="cuda", dtype=dt)
         kx, vx = hostmem.host_tensor((S, 1, HKV, D), dt), hostmem.host_tensor((S, 1, HKV, D), dt)
-        kx.copy_(kh.cpu()), vx.copy_(vh.cpu())
+        kx.cpu_view.copy_(kh.cpu()), vx.cpu_view.copy_(vh.cpu())
+        mask = (torch.arange(S, device="cuda")[None, :] <= (S - Q + torch.arange(Q, device="cuda"))[:, None])  # built once
         nbytes = 2 * S * HKV * D * 2
         ref = sdpa_ref(q.float().cpu(), kh.float().cpu(), vh.float().cpu())
         for place, k, v in (("hbm", kh, vh), ("host", kx, vx)):
             err = (kv_host_attn(q, k, v).float().cpu() - ref).abs().max().item()
-            for name, fn in (("kernel", lambda: kv_host_attn(q, k, v)), ("sdpa", lambda: sdpa_transformers_like(q, k, v))):
+            for name, fn in (("kernel", lambda: kv_host_attn(q, k, v)), ("sdpa_repeat_kv_mask", lambda: sdpa_transformers_like(q, k, v, mask)),
+                             ("sdpa_gqa_nomask", lambda: sdpa_gqa_nomask(q, k, v))):
                 ms = ev_time(fn)
                 rows.append(dict(S=S, place=place, impl=name, ms=round(ms, 3), gbps=round(nbytes / ms / 1e6, 1), kernel_err=f"{err:.1e}"))
                 print(rows[-1], flush=True)

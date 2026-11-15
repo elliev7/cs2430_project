@@ -38,7 +38,7 @@ stage_evict()    { rm -f results/evict_16k.jsonl
 stage_zc32()     { rm -f results/zc_32k.jsonl
                    $RUN --dataset speed:throughput_32k --max-samples 3 --arms hbm,ours,zerocopy \
                         --resident-layers 0 --block-sizes 1,16 --out results/zc_32k.jsonl; }
-stage_kernel()    { python test_kv_host_attn.py && python bench_kv_host_attn.py; }
+stage_kernel()    { TRITON_INTERPRET=1 python test_kv_host_attn.py && python test_kv_host_attn.py && python bench_kv_host_attn.py; }
 stage_summarize(){ python summarize_followups.py; }
 
 for s in $STAGES; do

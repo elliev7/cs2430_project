@@ -48,6 +48,8 @@ def test_kernel():
         import triton  # noqa: F401
         from kv_host_attn import kv_host_attn
     except ImportError as e:
+        if torch.cuda.is_available():
+            raise AssertionError(f"GPU present but triton not importable: {e}")
         print(f"SKIP kernel tests: triton not importable ({e})")
         return
     import os
