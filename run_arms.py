@@ -99,6 +99,9 @@ def main():
                    help="target attention: stock sdpa (default) or the repeat_kv-free variants in gqa_attn.py")
     p.add_argument("--prealloc", action="store_true",
                    help="resident layers use fixed preallocated KV buffers instead of torch.cat; NOTE: this also changes the hbm reference arm to a preallocated cache")
+    p.add_argument("--compile", nargs="?", const="default", default=None, metavar="MODE",
+                   help="torch.compile the target's decoder layers (step_opt.py): fuses RMSNorm/rotary/MLP elementwise "
+                   "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default")
     p.add_argument("--out", default="results/run.jsonl")
     p.add_argument("--device", default="cuda:0")
     args = p.parse_args()
@@ -115,6 +118,9 @@ def main():
     stops = stop_token_ids(target, tok)
     import gqa_attn
     gqa_attn.use(target, args.attn)
+    if args.compile:
+        import step_opt
+        step_opt.compile_target(target, args.compile)
     block_sizes = [int(x) for x in args.block_sizes.split(",")]
 
     prompts = []
@@ -154,7 +160,7 @@ def main():
                     steps = max(1, len(res.acceptance_lengths))
                     row = {
                         "dataset": args.dataset, "prompt_idx": i, "prompt_tokens": res.num_input_tokens,
-                        "arm": arm, **knobs, "attn": args.attn, "block_size": bs,
+                        "arm": arm, **knobs, "attn": args.attn, "compile": args.compile, "block_size": bs,
                         "output_tokens": res.num_output_tokens,
                         "ttft_s": res.time_to_first_token,
                         "tpot_ms": 1e3 * res.time_per_output_token,

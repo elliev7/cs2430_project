@@ -13,7 +13,11 @@ is reported separately, not as kernel time. One JSON line per config:
   step_ms_profiled    wall per verify step under the profiler (inflated by profiling)
   gpu_ms_per_step     sum of self device time of all kernels / steps  (GPU busy time)
   gpu_busy_frac       gpu_ms_per_step / step_ms_profiled
-  launches_per_step   CUDA kernel launches per step (launch-bound if thousands)
+  launches_per_step   GPU kernels executed per step (counts kernels inside CUDA graphs too)
+  cpu_launch_calls_per_step  host-side launch calls per step: cudaLaunchKernel + cudaGraphLaunch (what the
+                      CPU actually pays for; a graph replay is ONE call for ~2000 kernels)
+  target_cpu_ms_per_step  host wall inside the target forward during the unprofiled run, no sync (can
+                      include waiting on a full launch queue when the GPU is the bottleneck)
   cuda_malloc, cuda_free, memcpy_async, stream_sync  runtime-API call counts per step
   top_kernels         [(name, ms per step, count per step)] top 12 by self device time
 Chrome traces go to results/profile_traces/<arm>_R<R>_b<bs>.json (open in chrome://tracing).
@@ -40,7 +44,7 @@ def parse_arms(spec):
 
 
 API = ("cudaMalloc", "cudaFree", "cudaMemcpyAsync", "cudaStreamSynchronize", "cudaDeviceSynchronize",
-       "cudaLaunchKernel", "cudaStreamWaitEvent", "cudaEventRecord")
+       "cudaLaunchKernel", "cudaStreamWaitEvent", "cudaEventRecord", "cudaGraphLaunch")
 
 
 def table(prof):
@@ -85,6 +89,7 @@ def summarize(full, pre, steps):
         "cmdbuf_full_ms_per_step": cbf_us / 1e3 / steps,  # CPU blocked because the GPU queue was full
         "cpu_aten_ms_per_step": cpu_us / 1e3 / steps,     # CPU-side time inside aten ops (dispatch)
         "launches_per_step": launches / steps,
+        "cpu_launch_calls_per_step": (api["cudaLaunchKernel"] + api["cudaGraphLaunch"]) / steps,
         **{f"{k}_per_step": v / steps for k, v in api.items()},
         "top_kernels": kernels[:12],
     }
@@ -102,6 +107,9 @@ def main():
     p.add_argument("--reasoning", default="off")
     p.add_argument("--attn", default="sdpa", choices=["sdpa", "dflash_gqa", "dflash_gqa_fold"])
     p.add_argument("--prealloc", action="store_true", help="resident layers use preallocated KV buffers; NOTE: also changes the hbm arm to a preallocated cache")
+    p.add_argument("--compile", nargs="?", const="default", default=None, metavar="MODE",
+                   help="torch.compile the target's decoder layers (step_opt.py): fuses RMSNorm/rotary/MLP elementwise "
+                   "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default")
     p.add_argument("--out", default="results/profile.jsonl")
     p.add_argument("--device", default="cuda:0")
     p.add_argument("--tiny", action="store_true", help="CPU smoke test with random tiny models")
@@ -134,6 +142,19 @@ def main():
         ids = tok.encode(chat, return_tensors="pt", add_special_tokens=False).to(device)
     import gqa_attn
     gqa_attn.use(target, args.attn)
+    host_ms = []  # host wall of each target forward (prefill first), no synchronization
+    fwd = target.forward
+
+    def timed_forward(*a, **k):
+        t0 = time.perf_counter()
+        out = fwd(*a, **k)
+        host_ms.append(1e3 * (time.perf_counter() - t0))
+        return out
+
+    target.forward = timed_forward
+    if args.compile:
+        import step_opt
+        step_opt.compile_target(target, args.compile)
     max_len = ids.shape[1] + 2 * args.steps * max(block_sizes) + 64
     traces = os.path.join(os.path.dirname(args.out) or ".", "profile_traces")
     os.makedirs(traces, exist_ok=True)
@@ -148,8 +169,10 @@ def main():
             for bs in block_sizes:
                 new_tok = args.steps * (2 if bs > 1 else 1)  # ~steps verify steps at tau~2
                 dm.dflash_generate(draft, target, ids[:, :256], 32, None, block_size=bs)  # warmup
+                host_ms.clear()
                 res = dm.dflash_generate(draft, target, ids, new_tok, None, temperature=0.0,
                                          block_size=bs, return_stats=True)
+                cpu_fwd = statistics.mean(host_ms[1:]) if len(host_ms) > 1 else None
                 tpot_clean = 1e3 * res.time_per_output_token
                 steps_clean = len(res.acceptance_lengths)
                 with profile(activities=acts) as prof:
@@ -166,10 +189,10 @@ def main():
                 decode_wall = 1e3 * (res.time_per_output_token * res.num_output_tokens
                                      - res0.time_per_output_token * res0.num_output_tokens)
                 row = {
-                    "dataset": args.dataset, "arm": arm, "attn": args.attn, "prealloc": args.prealloc, "resident_layers": r, "block_size": bs,
+                    "dataset": args.dataset, "arm": arm, "attn": args.attn, "prealloc": args.prealloc, "compile": args.compile, "resident_layers": r, "block_size": bs,
                     "prompt_tokens": res.num_input_tokens, "steps": steps,
                     "mean_accept": statistics.mean(res.acceptance_lengths) if res.acceptance_lengths else 1.0,
-                    "tpot_ms_clean": tpot_clean, "steps_clean": steps_clean,
+                    "tpot_ms_clean": tpot_clean, "target_cpu_ms_per_step": cpu_fwd, "steps_clean": steps_clean,
                     "step_ms_profiled": decode_wall / steps,
                     "wall_s_profiled": wall,
                     **summarize(full, pre, steps),
@@ -180,7 +203,8 @@ def main():
                 print(f"{arm:9s} R={r:2d} bs={bs:2d}: tpot {tpot_clean:7.2f} ms clean | step {row['step_ms_profiled']:7.2f} ms "
                       f"profiled, GPU {row['gpu_ms_per_step']:6.2f} ms ({100 * (row['gpu_busy_frac'] or 0):4.1f}% busy), "
                       f"memcpy {row['memcpy_ms_per_step']:5.2f} ms, cmdbuf-full {row['cmdbuf_full_ms_per_step']:5.2f} ms, "
-                      f"{row['launches_per_step']:6.0f} launches, malloc {row['cudaMalloc_per_step']:.1f} "
+                      f"{row['launches_per_step']:6.0f} kernels/{row['cpu_launch_calls_per_step']:.0f} host launch calls, "
+                      f"target fwd host {cpu_fwd or 0:.1f} ms, malloc {row['cudaMalloc_per_step']:.1f} "
                       f"free {row['cudaFree_per_step']:.1f} sync {row['cudaStreamSynchronize_per_step']:.1f}/step")
                 for name, ms, cnt in row["top_kernels"][:6]:
                     print(f"      {ms:7.3f} ms/step  x{cnt:6.1f}  {name}")
