@@ -65,8 +65,10 @@ def arm_grid(args):
                                                resident_mode=args.resident_mode)))
         elif arm == "zerocopy":
             for r in [int(x) for x in args.resident_layers.split(",")]:
-                grid.append((arm, dict(resident_layers=r, tail_keep=args.tail_keep,
-                                       flush_chunk=args.flush_chunk, resident_mode=args.resident_mode)))
+                for split in [int(x) for x in args.zc_split.split(",")]:
+                    grid.append((arm, dict(resident_layers=r, tail_keep=args.tail_keep,
+                                           flush_chunk=args.flush_chunk, resident_mode=args.resident_mode,
+                                           split_attn=bool(split))))
         elif arm == "ondemand":
             grid.append((arm, dict(tail_keep=args.tail_keep, flush_chunk=args.flush_chunk)))
         else:
@@ -87,6 +89,8 @@ def main():
     p.add_argument("--resident-mode", default="first", help="which R layers stay in HBM: first | last")
     p.add_argument("--num-slots", default="2")
     p.add_argument("--phase-prefetch", default="1", help="'1', '0', or '0,1' to ablate")
+    p.add_argument("--zc-split", default="0", help="zerocopy: '1' = host prefix + HBM tail split attention "
+                   "(makes --tail-keep meaningful), '0', or '0,1' to compare")
     p.add_argument("--tail-keep", type=int, default=64)
     p.add_argument("--flush-chunk", type=int, default=64)
     p.add_argument("--reasoning", default="off", help="Qwen3-*-DFlash-b16 drafters are non-thinking")

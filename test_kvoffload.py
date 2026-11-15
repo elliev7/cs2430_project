@@ -44,6 +44,11 @@ def offload_variants():
         ("ours/R=2,last", dict(arm="ours", num_slots=2, resident_layers=2, resident_mode="last")),
         ("zerocopy", dict(arm="zerocopy")),
         ("zerocopy/R=3", dict(arm="zerocopy", resident_layers=3)),
+        ("zerocopy/tail0", dict(arm="zerocopy", tail_keep=0, flush_chunk=0)),
+        ("zc-split", dict(arm="zerocopy", split_attn=True)),
+        ("zc-split/tail0", dict(arm="zerocopy", split_attn=True, tail_keep=0, flush_chunk=0)),
+        ("zc-split/tail300", dict(arm="zerocopy", split_attn=True, tail_keep=300)),
+        ("zc-split/R=3", dict(arm="zerocopy", split_attn=True, resident_layers=3)),
     ]
 
 
@@ -51,6 +56,8 @@ def offload_variants():
 def crop_stress(model, variant_kwargs, steps=40, prompt_len=300, block=16):
     kw = dict(variant_kwargs)
     arm = kw.pop("arm")
+    if kw.get("split_attn"):
+        ko.use_split_attention(model.config)
     ref = DynamicCache(config=model.config)
     test = ko.make_cache(arm, model.config, device=DEVICE, dtype=DTYPE, max_len=2048, **kw)
     ids = torch.randint(0, 128, (1, prompt_len), device=DEVICE)
@@ -74,6 +81,7 @@ def crop_stress(model, variant_kwargs, steps=40, prompt_len=300, block=16):
         assert ref.get_seq_length() == test.get_seq_length() == start
     if DEVICE.type == "cuda":
         torch.cuda.synchronize()
+    ko.restore_attention()
     return worst, test
 
 
