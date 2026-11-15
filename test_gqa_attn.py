@@ -1,7 +1,7 @@
 """
 CPU equivalence test for gqa_attn.py: dflash_gqa / dflash_gqa_fold vs stock sdpa (repeat_kv + mask).
 GQA 32:8 heads, D=128, fp32, tolerance 1e-3 (max abs diff reported), for q_len 1, 16 (verify block on
-a 300-token prefix and with non-contiguous [S,B,H,D]-style K/V views) and a prefill-size chunk
+a 300-token prefix and with non-contiguous [S,B,H,D]-style K/V views) and a prefill-size chunk (both variants)
 (q_len == kv_len). Also checks the mask against dflash.model._attention_mask, and end to end that a
 tiny Qwen3 gives the same logits with each attention name. Run: python test_gqa_attn.py
 """

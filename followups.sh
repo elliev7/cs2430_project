@@ -7,7 +7,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 source .venv/bin/activate
 N=${N:-4}
-STAGES=${*:-"hostmem smread profile profile_gqa zc16 zc8 layers evict zc32 summarize"}
+STAGES=${*:-"hostmem smread profile profile_gqa prealloc zc16 zc8 layers evict zc32 summarize"}
 mkdir -p results/.done logs
 LOG=logs/followups_$(date +%m%d_%H%M).log
 exec > >(tee -a "$LOG") 2>&1
@@ -20,10 +20,23 @@ stage_profile()  { rm -f results/profile_16k.jsonl
                    python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
                        --block-sizes 1,16 --steps 10 --out results/profile_16k.jsonl; }
 stage_profile_gqa() { rm -f results/profile_gqa_16k.jsonl
-                   # T1: stock vs repeat_kv-free attention (+ preallocated resident KV); same prompt/arms as stage_profile
-                   for a in "--attn sdpa" "--attn dflash_gqa" "--attn dflash_gqa_fold" "--attn dflash_gqa --prealloc" "--attn dflash_gqa_fold --prealloc"; do
+                   # T1: non-prealloc attention variants at block 16 only (at block 1 both hand off to stock sdpa)
+                   for a in sdpa dflash_gqa dflash_gqa_fold; do
                      python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
-                         --block-sizes 1,16 --steps 10 $a --out results/profile_gqa_16k.jsonl; done; }
+                         --block-sizes 16 --steps 10 --attn $a --out results/profile_gqa_16k.jsonl; done
+                   # prealloc variants: hbm and ours:36 only (prealloc does nothing on ours:0 / zerocopy:0)
+                   for a in sdpa dflash_gqa dflash_gqa_fold; do
+                     python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36 \
+                         --block-sizes 1,16 --steps 10 --attn $a --prealloc --out results/profile_gqa_16k.jsonl; done; }
+stage_prealloc() { rm -f results/prealloc_b1_16k.jsonl
+                   # T1 1b: does preallocating resident KV remove the block-1 output mismatch vs hbm?
+                   # READ: compare out_hash per prompt_idx of the --prealloc rows (arms hbm and ours) against the stock
+                   # hbm rows (no "prealloc" key). matches_hbm inside the --prealloc run compares prealloc vs prealloc,
+                   # so ignore it; the cross-run hash comparison is what matters.
+                   $RUN --dataset speed:throughput_16k --max-samples 2 --arms hbm,ours --resident-layers 36 \
+                        --block-sizes 1 --out results/prealloc_b1_16k.jsonl
+                   $RUN --dataset speed:throughput_16k --max-samples 2 --arms hbm,ours --resident-layers 36 \
+                        --block-sizes 1 --prealloc --out results/prealloc_b1_16k.jsonl; }
 stage_zc16()     { rm -f results/zc_16k.jsonl
                    $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
                         --resident-layers 0,18 --block-sizes 1,16 --out results/zc_16k.jsonl; }

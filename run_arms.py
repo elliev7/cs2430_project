@@ -94,7 +94,7 @@ def main():
     p.add_argument("--attn", default="sdpa", choices=["sdpa", "dflash_gqa", "dflash_gqa_fold"],
                    help="target attention: stock sdpa (default) or the repeat_kv-free variants in gqa_attn.py")
     p.add_argument("--prealloc", action="store_true",
-                   help="resident layers (and hbm) use fixed preallocated KV buffers instead of torch.cat")
+                   help="resident layers use fixed preallocated KV buffers instead of torch.cat; NOTE: this also changes the hbm reference arm to a preallocated cache")
     p.add_argument("--out", default="results/run.jsonl")
     p.add_argument("--device", default="cuda:0")
     args = p.parse_args()

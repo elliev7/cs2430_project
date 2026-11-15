@@ -60,6 +60,9 @@ def dflash_gqa_fold_attention(module, query, key, value, attention_mask, dropout
     if q_len == 1 or n_rep == 1:
         return sdpa_attention_forward(module, query, key, value, attention_mask, dropout=dropout,
                                       scaling=scaling, is_causal=is_causal, **kwargs)
+    if q_len == kv_len:  # prefill: no folded mask (it would be n_rep*q x kv); flash path as in dflash_gqa
+        out = _sdpa(query, key, value, None, scaling, True, enable_gqa=True)
+        return out.transpose(1, 2).contiguous(), None
     b, h, _, d = query.shape
     hkv = h // n_rep
     # head h = kv * n_rep + r (same order as repeat_kv); fold r into the query axis: row = r * q + i

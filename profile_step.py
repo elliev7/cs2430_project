@@ -101,7 +101,7 @@ def main():
     p.add_argument("--steps", type=int, default=10, help="verify steps to profile")
     p.add_argument("--reasoning", default="off")
     p.add_argument("--attn", default="sdpa", choices=["sdpa", "dflash_gqa", "dflash_gqa_fold"])
-    p.add_argument("--prealloc", action="store_true", help="resident layers / hbm use preallocated KV buffers")
+    p.add_argument("--prealloc", action="store_true", help="resident layers use preallocated KV buffers; NOTE: also changes the hbm arm to a preallocated cache")
     p.add_argument("--out", default="results/profile.jsonl")
     p.add_argument("--device", default="cuda:0")
     p.add_argument("--tiny", action="store_true", help="CPU smoke test with random tiny models")
