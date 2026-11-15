@@ -49,6 +49,10 @@ def offload_variants():
         ("zc-split/tail0", dict(arm="zerocopy", split_attn=True, tail_keep=0, flush_chunk=0)),
         ("zc-split/tail300", dict(arm="zerocopy", split_attn=True, tail_keep=300)),
         ("zc-split/R=3", dict(arm="zerocopy", split_attn=True, resident_layers=3)),
+        ("hbm/prealloc", dict(arm="hbm", prealloc=True)),
+        ("ours/R=2,prealloc", dict(arm="ours", num_slots=2, resident_layers=2, prealloc=True)),
+        ("ours/R=6,prealloc", dict(arm="ours", num_slots=2, resident_layers=6, prealloc=True)),
+        ("zerocopy/R=3,prealloc", dict(arm="zerocopy", resident_layers=3, prealloc=True)),
     ]
 
 
@@ -137,7 +141,7 @@ def main():
     print("[1] randomized crop stress vs DynamicCache (max |logit diff|):")
     for name, kw in offload_variants():
         worst, cache = crop_stress(target, kw)
-        fp = cache.footprint()
+        fp = cache.footprint() if hasattr(cache, "footprint") else {"offload_fraction": 0.0}
         flag = "OK " if worst < 1e-4 else "BAD"
         failed |= flag == "BAD"
         print(f"  {flag} {name:16s} diff={worst:.2e} offload_fraction={fp['offload_fraction']:.2f}")

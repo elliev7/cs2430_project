@@ -95,6 +95,10 @@ def main():
     p.add_argument("--flush-chunk", type=int, default=64)
     p.add_argument("--reasoning", default="off", help="Qwen3-*-DFlash-b16 drafters are non-thinking")
     p.add_argument("--max-prompt-tokens", type=int, default=None, help="truncate long prompts (left)")
+    p.add_argument("--attn", default="sdpa", choices=["sdpa", "dflash_gqa", "dflash_gqa_fold"],
+                   help="target attention: stock sdpa (default) or the repeat_kv-free variants in gqa_attn.py")
+    p.add_argument("--prealloc", action="store_true",
+                   help="resident layers use fixed preallocated KV buffers instead of torch.cat; NOTE: this also changes the hbm reference arm to a preallocated cache")
     p.add_argument("--out", default="results/run.jsonl")
     p.add_argument("--device", default="cuda:0")
     args = p.parse_args()
@@ -109,6 +113,8 @@ def main():
         dm._cuda_time = time.perf_counter  # smoke tests only; numbers are meaningless on CPU
     target, draft, tok = load_transformers_models(args.model, args.draft, device)
     stops = stop_token_ids(target, tok)
+    import gqa_attn
+    gqa_attn.use(target, args.attn)
     block_sizes = [int(x) for x in args.block_sizes.split(",")]
 
     prompts = []
@@ -128,6 +134,8 @@ def main():
     reference = {}  # (prompt idx, block size) -> hash of HBM output
     with open(args.out, "a") as f:
         for arm, knobs in arm_grid(args):
+            if args.prealloc and arm in ("hbm", "ondemand", "ours", "zerocopy"):
+                knobs = {**knobs, "prealloc": True}
             hook = ko.install(target, arm, max_len=max_len, **knobs)
             for bs in block_sizes:
                 # warmup: kernels, allocator, pinned pool
@@ -146,7 +154,7 @@ def main():
                     steps = max(1, len(res.acceptance_lengths))
                     row = {
                         "dataset": args.dataset, "prompt_idx": i, "prompt_tokens": res.num_input_tokens,
-                        "arm": arm, **knobs, "block_size": bs,
+                        "arm": arm, **knobs, "attn": args.attn, "block_size": bs,
                         "output_tokens": res.num_output_tokens,
                         "ttft_s": res.time_to_first_token,
                         "tpot_ms": 1e3 * res.time_per_output_token,
