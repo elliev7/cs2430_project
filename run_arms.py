@@ -101,10 +101,13 @@ def main():
                    help="resident layers use fixed preallocated KV buffers instead of torch.cat; NOTE: this also changes the hbm reference arm to a preallocated cache")
     p.add_argument("--compile", nargs="?", const="default", default=None, metavar="MODE",
                    help="torch.compile the target's decoder layers (step_opt.py): fuses RMSNorm/rotary/MLP elementwise "
-                   "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default")
+                   "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default. WARNING: compiled "
+                   "numerics differ from eager (bf16 fusion), so generated tokens change vs the stock run (8k: different text); "
+                   "compare only against another run with the same --compile. Measured 8k, 1 prompt: first differing generated token is #2 (index 7918 of 8035 incl. 7916 prompt tokens); inductor emulate_precision_casts=True does not restore the stock hash")
     p.add_argument("--cuda-graph", action="store_true",
                    help="replay the target forward as CUDA graphs per (q_len, 256-token KV bucket) (step_opt.GraphTarget). "
-                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. Off by default")
+                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. ours/ondemand with "
+                   "offloaded layers and --zc-split 1 (split attention) RAISE under this flag. Off by default")
     p.add_argument("--out", default="results/run.jsonl")
     p.add_argument("--device", default="cuda:0")
     args = p.parse_args()
@@ -159,6 +162,8 @@ def main():
                     if graph:  # untimed pass: captures this prompt's graphs (lazy) so the timed run only replays
                         dm.dflash_generate(draft, target, ids, args.max_new_tokens, stops, temperature=0.0, block_size=bs)
                     hook.stats.reset()
+                    if graph:
+                        graph.replays = graph.eager_decode = 0
                     if on_gpu:
                         torch.cuda.reset_peak_memory_stats(device)
                     t0 = time.perf_counter()
@@ -185,6 +190,8 @@ def main():
                         "suppressed_mb_total": hook.stats.suppressed_bytes / 1e6,
                         "zc_read_mb_per_step": hook.stats.zc_read_bytes / 1e6 / steps,
                         "kv_bytes_per_token": per_tok,
+                        "graph_replays": graph.replays if graph else 0,
+                        "graph_step_share": graph.replays / max(1, graph.replays + graph.eager_decode) if graph else None,
                         "out_hash": out_hash,
                         "matches_hbm": reference.get((i, bs)) == out_hash if (i, bs) in reference else None,
                     }

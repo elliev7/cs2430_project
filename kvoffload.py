@@ -166,9 +166,8 @@ class StaticStep:
     [1, 1, n_rep * q, L] built once per forward from `idx`. Python-side lengths are advanced by
     the runner after each replay (layer.advance)."""
 
-    def __init__(self, idx, L, mask, host_layers=frozenset()):
+    def __init__(self, idx, L, mask):
         self.idx, self.L, self.mask = idx, L, mask
-        self.host_layers = host_layers  # layer indices whose K/V are read from mapped host memory
 
 
 STATIC = None

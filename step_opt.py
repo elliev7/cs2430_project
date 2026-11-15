@@ -103,14 +103,15 @@ class GraphTarget:
         self.inputs = {}   # q -> (input_ids, position_ids, start) static buffers
         self.pool = None
         self.replays = 0
+        self.eager_decode = 0  # decode-step calls (n > 0) that fell back to eager
 
-    def attach(self, block_sizes):
+    def attach(self, block_sizes, all_sizes=False):
         """Call after ko.install(...) for each arm: wrap its cache factory so the cache (and its
         buffer addresses) survives from one dflash_generate to the next."""
         import dflash.model as dm
         inner = dm._make_cache
         target_config = self.target.config
-        self.sizes = {1, *block_sizes}
+        self.sizes = set(range(1, max(block_sizes) + 1)) if all_sizes else {1, *block_sizes}
         self.cache, self.graphs, self.pool = None, {}, None
 
         def make(config):
@@ -178,13 +179,12 @@ class GraphTarget:
         ids, pos, start, ar_q = self.inputs[q]
         start.fill_(cache.get_seq_length())  # warmup writes rows [n, n + q) of every layer: harmless, rewritten later
         ar_L = torch.arange(L, device=dev)
-        host_layers = frozenset(l.layer_idx for l in getattr(cache, "off_layers", []))
 
         def step():
             idx = start + ar_q                                    # [q] absolute positions of the new tokens
             vis = ar_L[None, :] <= idx[:, None]                   # [q, L] bottom-right causal over padded rows
             mask = vis[None].expand(self.n_rep, q, L).reshape(1, 1, self.n_rep * q, L)  # fold: row = r * q + i
-            ko.STATIC = ko.StaticStep(idx, L, mask, host_layers)
+            ko.STATIC = ko.StaticStep(idx, L, mask)
             try:
                 return self.orig_forward(ids, position_ids=pos, past_key_values=cache, use_cache=True,
                                          output_hidden_states=output_hidden_states)
@@ -208,6 +208,8 @@ class GraphTarget:
     def __call__(self, input_ids, position_ids=None, past_key_values=None, use_cache=True,
                  output_hidden_states=False, **kwargs):
         cache, t = past_key_values, input_ids.shape[1]
+        if cache is not None and cache is self.cache and cache.get_seq_length() > 0 and not self._ready(cache, t):
+            self.eager_decode += 1
         if cache is None or kwargs or position_ids is None or cache is not self.cache or not self._ready(cache, t):
             return self.orig_forward(input_ids, position_ids=position_ids, past_key_values=cache,
                                      use_cache=use_cache, output_hidden_states=output_hidden_states, **kwargs)

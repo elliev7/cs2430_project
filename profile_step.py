@@ -109,10 +109,12 @@ def main():
     p.add_argument("--prealloc", action="store_true", help="resident layers use preallocated KV buffers; NOTE: also changes the hbm arm to a preallocated cache")
     p.add_argument("--compile", nargs="?", const="default", default=None, metavar="MODE",
                    help="torch.compile the target's decoder layers (step_opt.py): fuses RMSNorm/rotary/MLP elementwise "
-                   "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default")
+                   "ops. MODE = default (if given bare) or e.g. max-autotune-no-cudagraphs. Off by default. WARNING: compiled "
+                   "numerics differ from eager (bf16 fusion), so generated tokens change vs the stock run")
     p.add_argument("--cuda-graph", action="store_true",
                    help="replay the target forward as CUDA graphs per (q_len, 256-token KV bucket) (step_opt.GraphTarget). "
-                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. Off by default")
+                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. ours/ondemand with "
+                   "offloaded layers and split attention RAISE under this flag. Off by default")
     p.add_argument("--out", default="results/profile.jsonl")
     p.add_argument("--device", default="cuda:0")
     p.add_argument("--tiny", action="store_true", help="CPU smoke test with random tiny models")
@@ -174,15 +176,19 @@ def main():
                 knobs["prealloc"] = True
             hook = ko.install(target, arm, max_len=max_len, **knobs)
             if graph:
-                graph.attach(block_sizes)
+                graph.attach(block_sizes, all_sizes=True)  # every q_len 1..bs gets a graph: no eager fallback in the profiled steps
             for bs in block_sizes:
                 new_tok = args.steps * (2 if bs > 1 else 1)  # ~steps verify steps at tau~2
                 dm.dflash_generate(draft, target, ids[:, :256], 32, None, block_size=bs)  # warmup
                 if graph:  # untimed pass: captures the graphs (lazy) so the timed runs only replay
                     dm.dflash_generate(draft, target, ids, new_tok, None, temperature=0.0, block_size=bs)
                 host_ms.clear()
+                if graph:
+                    graph.replays = graph.eager_decode = 0
                 res = dm.dflash_generate(draft, target, ids, new_tok, None, temperature=0.0,
                                          block_size=bs, return_stats=True)
+                g_replays = graph.replays if graph else 0
+                g_share = g_replays / max(1, g_replays + graph.eager_decode) if graph else None
                 cpu_fwd = statistics.mean(host_ms[1:]) if len(host_ms) > 1 else None
                 tpot_clean = 1e3 * res.time_per_output_token
                 steps_clean = len(res.acceptance_lengths)
@@ -204,6 +210,7 @@ def main():
                     "prompt_tokens": res.num_input_tokens, "steps": steps,
                     "mean_accept": statistics.mean(res.acceptance_lengths) if res.acceptance_lengths else 1.0,
                     "tpot_ms_clean": tpot_clean, "target_cpu_ms_per_step": cpu_fwd, "steps_clean": steps_clean,
+                    "graph_replays": g_replays, "graph_step_share": g_share,
                     "step_ms_profiled": decode_wall / steps,
                     "wall_s_profiled": wall,
                     **summarize(full, pre, steps),
