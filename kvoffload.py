@@ -335,7 +335,9 @@ def _attn_lse(q, k, v, scale, causal):
     hkv, s_len = k.shape[1], k.shape[2]
     g = hq // hkv
     qg = q.reshape(b, hkv, g * qn, d)                    # head h = kv * G + g, so (G, Q) fold is valid
-    s = torch.matmul(qg, k.transpose(-1, -2)).float() * scale   # [B, Hkv, G*Q, S]
+    # fp32 scores like SDPA (no bf16 rounding before the softmax). Upcasting q and k makes the
+    # matmul accumulate and output fp32; on GPU this materializes an fp32 copy of k (perf cost, untested).
+    s = torch.matmul(qg.float(), k.float().transpose(-1, -2)) * scale   # [B, Hkv, G*Q, S]
     if causal:
         row = torch.arange(g * qn, device=q.device) % qn         # query index within the block
         col = torch.arange(s_len, device=q.device)

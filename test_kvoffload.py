@@ -115,6 +115,8 @@ def end_to_end(target):
     for name, kw in variants:
         kw = dict(kw)
         arm = kw.pop("arm")
+        if arm == "zerocopy":
+            kw.setdefault("prefill_flush_threshold", 128)  # 200-token prompt takes the 2a prefill path
         hook = ko.install(target, arm, max_len=2048, **kw)
         res = dm.dflash_generate(draft, target, prompt, max_new_tokens=300,
                                  stop_token_ids=None, temperature=0.0, return_stats=True)
