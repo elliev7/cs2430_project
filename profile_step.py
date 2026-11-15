@@ -100,6 +100,8 @@ def main():
     p.add_argument("--block-sizes", default="1,16")
     p.add_argument("--steps", type=int, default=10, help="verify steps to profile")
     p.add_argument("--reasoning", default="off")
+    p.add_argument("--attn", default="sdpa", choices=["sdpa", "dflash_gqa", "dflash_gqa_fold"])
+    p.add_argument("--prealloc", action="store_true", help="resident layers / hbm use preallocated KV buffers")
     p.add_argument("--out", default="results/profile.jsonl")
     p.add_argument("--device", default="cuda:0")
     p.add_argument("--tiny", action="store_true", help="CPU smoke test with random tiny models")
@@ -130,6 +132,8 @@ def main():
         text = load_prompts(args.dataset, args.prompt_idx + 1)[args.prompt_idx]
         chat = apply_chat_template(tok, [{"role": "user", "content": text}], args.reasoning)
         ids = tok.encode(chat, return_tensors="pt", add_special_tokens=False).to(device)
+    import gqa_attn
+    gqa_attn.use(target, args.attn)
     max_len = ids.shape[1] + 2 * args.steps * max(block_sizes) + 64
     traces = os.path.join(os.path.dirname(args.out) or ".", "profile_traces")
     os.makedirs(traces, exist_ok=True)
@@ -138,6 +142,8 @@ def main():
     with open(args.out, "a") as f:
         for arm, r in parse_arms(args.arms):
             knobs = dict(resident_layers=r) if arm in ("ours", "zerocopy") else {}
+            if args.prealloc and arm != "hf_offload":
+                knobs["prealloc"] = True
             hook = ko.install(target, arm, max_len=max_len, **knobs)
             for bs in block_sizes:
                 new_tok = args.steps * (2 if bs > 1 else 1)  # ~steps verify steps at tau~2
@@ -160,7 +166,7 @@ def main():
                 decode_wall = 1e3 * (res.time_per_output_token * res.num_output_tokens
                                      - res0.time_per_output_token * res0.num_output_tokens)
                 row = {
-                    "dataset": args.dataset, "arm": arm, "resident_layers": r, "block_size": bs,
+                    "dataset": args.dataset, "arm": arm, "attn": args.attn, "prealloc": args.prealloc, "resident_layers": r, "block_size": bs,
                     "prompt_tokens": res.num_input_tokens, "steps": steps,
                     "mean_accept": statistics.mean(res.acceptance_lengths) if res.acceptance_lengths else 1.0,
                     "tpot_ms_clean": tpot_clean, "steps_clean": steps_clean,

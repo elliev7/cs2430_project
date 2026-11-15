@@ -7,7 +7,7 @@ set -uo pipefail
 cd "$(dirname "$0")"
 source .venv/bin/activate
 N=${N:-4}
-STAGES=${*:-"hostmem smread profile zc16 zc8 layers evict zc32 summarize"}
+STAGES=${*:-"hostmem smread profile profile_gqa zc16 zc8 layers evict zc32 summarize"}
 mkdir -p results/.done logs
 LOG=logs/followups_$(date +%m%d_%H%M).log
 exec > >(tee -a "$LOG") 2>&1
@@ -19,6 +19,11 @@ stage_smread()   { python sm_read_bench.py; }
 stage_profile()  { rm -f results/profile_16k.jsonl
                    python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
                        --block-sizes 1,16 --steps 10 --out results/profile_16k.jsonl; }
+stage_profile_gqa() { rm -f results/profile_gqa_16k.jsonl
+                   # T1: stock vs repeat_kv-free attention (+ preallocated resident KV); same prompt/arms as stage_profile
+                   for a in "--attn sdpa" "--attn dflash_gqa" "--attn dflash_gqa_fold" "--attn dflash_gqa --prealloc" "--attn dflash_gqa_fold --prealloc"; do
+                     python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
+                         --block-sizes 1,16 --steps 10 $a --out results/profile_gqa_16k.jsonl; done; }
 stage_zc16()     { rm -f results/zc_16k.jsonl
                    $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
                         --resident-layers 0,18 --block-sizes 1,16 --out results/zc_16k.jsonl; }

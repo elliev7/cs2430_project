@@ -158,6 +158,54 @@ def _make_hf_offload_cache(config, stats):
 # Arms: ondemand / ours
 # ---------------------------------------------------------------------------
 
+class PreallocLayer(DynamicLayer):
+    """Resident layer with fixed [B, H, max_len, D] buffers: update() writes new
+    tokens in place and returns narrow views, crop() just moves the length. No
+    per-step torch.cat (DynamicLayer re-copies the whole layer every step).
+    Costs max_len of HBM per layer up front instead of growing with the context."""
+
+    def __init__(self, max_len: int):
+        super().__init__()
+        self.max_len = max_len
+        self.n = 0
+
+    def lazy_initialization(self, key_states, value_states):
+        self.dtype, self.device = key_states.dtype, key_states.device
+        b, h, _, d = key_states.shape
+        self.buf_k = key_states.new_empty((b, h, self.max_len, d))
+        self.buf_v = value_states.new_empty((b, h, self.max_len, d))
+        self.keys, self.values = self.buf_k[:, :, :0], self.buf_v[:, :, :0]
+        self.is_initialized = True
+
+    def update(self, key_states, value_states, *args, **kwargs):
+        if not self.is_initialized:
+            self.lazy_initialization(key_states, value_states)
+        t = key_states.shape[-2]
+        if self.n + t > self.max_len:
+            raise RuntimeError(f"sequence {self.n + t} exceeds max_len {self.max_len}; raise --max-len")
+        self.buf_k[:, :, self.n:self.n + t].copy_(key_states)
+        self.buf_v[:, :, self.n:self.n + t].copy_(value_states)
+        self.n += t
+        self.keys, self.values = self.buf_k[:, :, :self.n], self.buf_v[:, :, :self.n]
+        return self.keys, self.values
+
+    def get_seq_length(self) -> int:
+        return self.n if self.is_initialized else 0
+
+    def get_max_length(self) -> int:
+        return self.max_len
+
+    def crop(self, tokens_to_remove: int) -> None:
+        if not self.is_initialized:
+            return
+        if tokens_to_remove > 0:  # legacy semantics: absolute target length
+            if tokens_to_remove >= self.n:
+                return
+            tokens_to_remove = self.n - tokens_to_remove
+        self.n = max(0, self.n - abs(tokens_to_remove))
+        self.keys, self.values = self.buf_k[:, :, :self.n], self.buf_v[:, :, :self.n]
+
+
 class HostOffloadLayer(DynamicLayer):
     """One layer's KV: accepted prefix [0, host_len) in pinned host memory
     (layout [S, B, H, D] so any token range is one contiguous memcpy), recent
@@ -305,12 +353,14 @@ class OffloadedKVCache(Cache):
         stats: OffloadStats | None = None,
         resident_mode: str = "first",
         zerocopy: bool = False,
+        prealloc: bool = False,
     ):
         num_layers, kv_heads, head_dim = _kv_geometry(config)
         if resident_mode not in ("first", "last"):
             raise ValueError("resident_mode must be 'first' or 'last'")
         self.resident_mode = resident_mode
         self.zerocopy = zerocopy
+        self.prealloc = prealloc  # resident layers use PreallocLayer (no per-step torch.cat)
         self.device = torch.device(device)
         self.is_cuda = self.device.type == "cuda"
         self.dtype = dtype
@@ -330,7 +380,7 @@ class OffloadedKVCache(Cache):
         resident = set(range(R)) if resident_mode == "first" else set(range(num_layers - R, num_layers))
         for i in range(num_layers):
             if i in resident:
-                layers.append(DynamicLayer())
+                layers.append(PreallocLayer(max_len) if prealloc else DynamicLayer())
             else:
                 layer = HostOffloadLayer(self, i, len(self.off_layers))
                 self.off_layers.append(layer)
@@ -481,6 +531,7 @@ class OffloadedKVCache(Cache):
             "offload_fraction": host / total if total else 0.0,
             "resident_mode": self.resident_mode,
             "zerocopy": self.zerocopy,
+            "prealloc": self.prealloc,
         }
 
 
@@ -491,7 +542,13 @@ class OffloadedKVCache(Cache):
 def make_cache(arm, config, *, device, dtype=torch.bfloat16, max_len=None, stats=None, **knobs):
     stats = stats if stats is not None else OffloadStats()
     if arm == "hbm":
-        cache = DynamicCache(config=config)
+        if knobs.get("prealloc"):
+            if max_len is None:
+                raise ValueError("max_len is required for hbm with prealloc")
+            num_layers, _, _ = _kv_geometry(config)
+            cache = Cache(layers=[PreallocLayer(max_len) for _ in range(num_layers)])
+        else:
+            cache = DynamicCache(config=config)
     elif arm == "hf_offload":
         cache = _make_hf_offload_cache(config, stats)
     elif arm in ("ondemand", "ours", "zerocopy"):
