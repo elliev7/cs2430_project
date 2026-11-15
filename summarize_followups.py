@@ -27,10 +27,11 @@ for name, df in (("Zero-copy vs copy pipeline vs HBM", runs), ("Eviction policy 
     df["R"] = df["resident_layers"].fillna(36).astype(int)
     df["mode"] = df["resident_mode"].fillna("-")
     df["tail"] = df["tail_keep"].fillna(0).astype(int)
+    df["split"] = df["split_attn"].fillna(False).astype(int) if "split_attn" in df else 0
     df["tau"] = df["mean_accept"].fillna(1.0)
     df["step_ms"] = df["tpot_ms"] * df["tau"]
     df["hbm_kv_mb"] = (df["kv_gpu_bytes"].fillna(0) + df["staging_slot_bytes"].fillna(0)) / 1e6
-    g = df.groupby(["file", "block_size", "arm", "R", "mode", "tail"]).agg(
+    g = df.groupby(["file", "block_size", "arm", "R", "mode", "tail", "split"]).agg(
         n=("tpot_ms", "size"), tpot_ms=("tpot_ms", "mean"), step_ms=("step_ms", "mean"), tau=("tau", "mean"),
         tok_s=("tok_per_s", "mean"), link_mb_step=("h2d_mb_per_step", "mean"), peak_gib=("peak_gpu_gib", "mean"),
         hbm_kv_mb=("hbm_kv_mb", "mean"), match=("matches_hbm", lambda s: f"{int(s.fillna(False).sum())}/{int(s.notna().sum())}"),

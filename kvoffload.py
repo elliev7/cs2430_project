@@ -171,6 +171,7 @@ class HostOffloadLayer(DynamicLayer):
         self.host_len = 0
         self.host_k, self.host_v = cache._host_buffers(layer_idx)
         self.tail_k = self.tail_v = None
+        self.tail_on_host = 0  # zerocopy: tail tokens [0, tail_on_host) are already mirrored in host_k/v
 
     def lazy_initialization(self, key_states, value_states):
         self.dtype, self.device = key_states.dtype, key_states.device
@@ -195,13 +196,31 @@ class HostOffloadLayer(DynamicLayer):
 
         h, t = self.host_len, self.tail_k.shape[-2]
         if self.cache.zerocopy:
+            if h + t > self.host_k.shape[0]:
+                raise RuntimeError(f"sequence {h + t} exceeds max_len {self.host_k.shape[0]}; raise --max-len")
+            if h == 0 and key_states.shape[-2] > self.cache.prefill_flush_threshold:
+                # Prefill: attend on the HBM K/V we just computed (nothing is read from
+                # host); flush() writes the prefix to host once, right after this.
+                self.tail_on_host = 0
+                return self.tail_k, self.tail_v
+            if self.cache.split_attn:
+                # Split attention: the tail stays in HBM, the host holds only [0, h).
+                # The attention function reads the host prefix and the HBM tail as two
+                # calls and merges them by log-sum-exp (split_attention_forward).
+                _SPLIT_PENDING.clear()  # at most one layer is between update() and attention
+                if h > 0:
+                    _SPLIT_PENDING[id(self.tail_k)] = (self.host_k[:h].permute(1, 2, 0, 3),
+                                                       self.host_v[:h].permute(1, 2, 0, 3))
+                    nbytes = 2 * _nbytes(self.host_k[:h])
+                    self.cache.stats.zc_read_bytes += nbytes
+                    self.cache.stats.h2d_bytes += nbytes
+                return self.tail_k, self.tail_v
             # No slot: append the tail into the host buffer itself and hand the
             # kernel a view of host memory [0, h + t). Rejected tokens are simply
             # overwritten on the next update (host_len rolls back in crop()).
-            if h + t > self.host_k.shape[0]:
-                raise RuntimeError(f"sequence {h + t} exceeds max_len {self.host_k.shape[0]}; raise --max-len")
             self.host_k[h:h + t].copy_(self.tail_k.permute(2, 0, 1, 3))
             self.host_v[h:h + t].copy_(self.tail_v.permute(2, 0, 1, 3))
+            self.tail_on_host = t
             total = h + t
             nbytes = 2 * _nbytes(self.host_k[:total])
             self.cache.stats.zc_read_bytes += nbytes
@@ -238,10 +257,12 @@ class HostOffloadLayer(DynamicLayer):
             stats.suppressed_bytes += n * per_tok
             self.tail_k = self.tail_k[..., : t - n, :]
             self.tail_v = self.tail_v[..., : t - n, :]
+            self.tail_on_host = min(self.tail_on_host, t - n)
         else:
             stats.suppressed_bytes += t * per_tok
             self.tail_k = self.tail_k[..., :0, :]
             self.tail_v = self.tail_v[..., :0, :]
+            self.tail_on_host = 0
             self.host_len -= n - t  # host data is append-only; rolling back is free
             self.cache._truncate_slot_validity(self.ordinal, self.host_len)
         self.keys, self.values = self.tail_k, self.tail_v
@@ -258,8 +279,20 @@ class HostOffloadLayer(DynamicLayer):
             raise RuntimeError("host buffer full; raise --max-len")
         cache = self.cache
         if cache.zerocopy:
-            # update() already wrote tail[0:n] at host positions [host_len, host_len + n)
-            # on the compute stream, so the data is there; only the bookkeeping moves.
+            if self.tail_on_host < n:
+                # Prefill or split-attention tail: tokens live only in HBM so far. One D2H
+                # write on the compute stream (DMA via cpu_view on a mapped buffer), so
+                # attention enqueued afterwards sees them.
+                dst_k = getattr(self.host_k, "cpu_view", self.host_k)
+                dst_v = getattr(self.host_v, "cpu_view", self.host_v)
+                src_k = self.tail_k[..., :n, :].permute(2, 0, 1, 3).contiguous()  # [n, B, H, D]
+                src_v = self.tail_v[..., :n, :].permute(2, 0, 1, 3).contiguous()
+                dst_k[self.host_len:self.host_len + n].copy_(src_k, non_blocking=True)
+                dst_v[self.host_len:self.host_len + n].copy_(src_v, non_blocking=True)
+                cache.stats.d2h_bytes += _nbytes(src_k) + _nbytes(src_v)
+                cache.stats.d2h_copies += 2
+            # else update() already mirrored tail[0:n] at host [host_len, host_len + n)
+            self.tail_on_host = max(0, self.tail_on_host - n)
             self.host_len += n
             self.tail_k = self.tail_k[..., n:, :]
             self.tail_v = self.tail_v[..., n:, :]
@@ -284,6 +317,93 @@ class HostOffloadLayer(DynamicLayer):
         self.keys, self.values = self.tail_k, self.tail_v
 
 
+# ---------------------------------------------------------------------------
+# Split attention: host prefix + HBM tail, merged by log-sum-exp
+# ---------------------------------------------------------------------------
+
+_SPLIT_PENDING: dict = {}  # id(tail key tensor) -> (host prefix K, V as [B, H, h, D] views)
+_SPLIT_BASE = {"fn": None, "config": None, "prev": None}  # fallback fn; config + impl to restore
+
+
+def _attn_lse(q, k, v, scale, causal):
+    """Explicit-softmax GQA attention that also returns the log-sum-exp.
+    q [B, Hq, Q, D]; k, v [B, Hkv, S, D] (any strides). The Q queries are the LAST Q
+    positions of the S keys when causal (bottom-right aligned); otherwise they see all S.
+    GQA without repeat_kv: the G = Hq/Hkv query heads of a kv head are folded into rows.
+    Returns out [B, Hkv, G*Q, D] fp32 and lse [B, Hkv, G*Q] fp32."""
+    b, hq, qn, d = q.shape
+    hkv, s_len = k.shape[1], k.shape[2]
+    g = hq // hkv
+    qg = q.reshape(b, hkv, g * qn, d)                    # head h = kv * G + g, so (G, Q) fold is valid
+    # Scores are rounded to the KV dtype by the native-dtype matmul (upcasting q/k would copy the
+    # host prefix into HBM, defeating zerocopy); max/exp/sum below run in fp32 on those scores.
+    # bf16 token mismatches vs hbm are therefore expected; the T3 kernel accumulates scores in fp32.
+    s = torch.matmul(qg, k.transpose(-1, -2)).float() * scale   # [B, Hkv, G*Q, S]
+    if causal:
+        row = torch.arange(g * qn, device=q.device) % qn         # query index within the block
+        col = torch.arange(s_len, device=q.device)
+        s = s.masked_fill(col[None, :] > (s_len - qn + row)[:, None], float("-inf"))
+    lse = torch.logsumexp(s, dim=-1)                     # [B, Hkv, G*Q]
+    p = torch.exp(s - lse[..., None]).to(v.dtype)
+    return torch.matmul(p, v).float(), lse
+
+
+def split_attention(q, k_prefix, v_prefix, k_tail, v_tail, scale):
+    """Attention of q [B, Hq, Q, D] over [prefix ; tail], where the Q queries are the last
+    Q tokens of the tail. Queries see the whole prefix and are causal within the tail.
+    Prefix and tail are two separate calls merged by LSE. Returns [B, Q, Hq, D] like HF's
+    attention functions. k_prefix may be None (empty prefix)."""
+    b, hq, qn, d = q.shape
+    o2, l2 = _attn_lse(q, k_tail, v_tail, scale, causal=True)
+    if k_prefix is None or k_prefix.shape[2] == 0:
+        out = o2
+    else:
+        o1, l1 = _attn_lse(q, k_prefix, v_prefix, scale, causal=False)
+        m = torch.maximum(l1, l2)
+        w1, w2 = torch.exp(l1 - m)[..., None], torch.exp(l2 - m)[..., None]
+        out = (o1 * w1 + o2 * w2) / (w1 + w2)
+    out = out.reshape(b, k_tail.shape[1], hq // k_tail.shape[1], qn, d).reshape(b, hq, qn, d)
+    return out.transpose(1, 2).contiguous().to(q.dtype)
+
+
+def split_attention_forward(module, query, key, value, attention_mask, dropout=0.0, scaling=None, **kwargs):
+    """transformers attention function "kv_split". Layers whose cache registered a host
+    prefix (HostOffloadLayer in split mode) take the split path and ignore the mask (the
+    causal structure is built in); everything else goes to the original implementation."""
+    pending = _SPLIT_PENDING.pop(id(key), None)
+    if pending is None:
+        return _SPLIT_BASE["fn"](module, query, key, value, attention_mask, dropout=dropout,
+                                 scaling=scaling, **kwargs)
+    if scaling is None:
+        scaling = query.shape[-1] ** -0.5
+    out = split_attention(query, pending[0], pending[1], key, value, scaling)
+    return out, None
+
+
+def use_split_attention(config):
+    """Register "kv_split" and select it on `config` (the target model's). Returns the
+    previous implementation name; restore_attention() puts it back (uninstall() does too)."""
+    from transformers import AttentionInterface
+    from transformers.masking_utils import ALL_MASK_ATTENTION_FUNCTIONS, AttentionMaskInterface
+    from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
+    from transformers.models.qwen3.modeling_qwen3 import eager_attention_forward
+
+    prev = config._attn_implementation
+    if prev != "kv_split":
+        _SPLIT_BASE["fn"] = ALL_ATTENTION_FUNCTIONS.get_interface(prev, eager_attention_forward)
+        AttentionInterface.register("kv_split", split_attention_forward)
+        AttentionMaskInterface.register("kv_split", ALL_MASK_ATTENTION_FUNCTIONS[prev])
+        _SPLIT_BASE["config"], _SPLIT_BASE["prev"] = config, prev
+        config._attn_implementation = "kv_split"
+    return prev
+
+
+def restore_attention():
+    if _SPLIT_BASE["config"] is not None:
+        _SPLIT_BASE["config"]._attn_implementation = _SPLIT_BASE["prev"]
+        _SPLIT_BASE["config"] = None
+
+
 class OffloadedKVCache(Cache):
     """Target-model KV cache with host offload, layer-ahead prefetch through a
     ring of `num_slots` GPU staging buffers, and phase-aware prefetch at the
@@ -305,12 +425,16 @@ class OffloadedKVCache(Cache):
         stats: OffloadStats | None = None,
         resident_mode: str = "first",
         zerocopy: bool = False,
+        split_attn: bool = False,
     ):
         num_layers, kv_heads, head_dim = _kv_geometry(config)
         if resident_mode not in ("first", "last"):
             raise ValueError("resident_mode must be 'first' or 'last'")
         self.resident_mode = resident_mode
         self.zerocopy = zerocopy
+        # zerocopy only: keep the tail in HBM and attend host prefix + HBM tail separately
+        # (needs the "kv_split" attention function, see use_split_attention()).
+        self.split_attn = split_attn and zerocopy
         self.device = torch.device(device)
         self.is_cuda = self.device.type == "cuda"
         self.dtype = dtype
@@ -517,6 +641,7 @@ class Hook:
         self._orig = None
 
 
+
 def install(target, arm, **cache_kwargs) -> Hook:
     """Make dflash_generate build the target's KV cache as `arm`. Idempotent;
     call again to switch arms. Drafter cache is untouched."""
@@ -526,6 +651,8 @@ def install(target, arm, **cache_kwargs) -> Hook:
     orig = getattr(dm, "_kvoffload_orig_make_cache", None) or dm._make_cache
     dm._kvoffload_orig_make_cache = orig
     target_config = target.config
+    if cache_kwargs.get("split_attn") and arm == "zerocopy":
+        use_split_attention(target_config)
 
     def _make_cache(config):
         if config is target_config:
@@ -545,3 +672,4 @@ def uninstall():
     orig = getattr(dm, "_kvoffload_orig_make_cache", None)
     if orig is not None:
         dm._make_cache = orig
+    restore_attention()

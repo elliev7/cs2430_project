@@ -20,24 +20,35 @@ stage_profile()  { rm -f results/profile_16k.jsonl
                    python profile_step.py --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
                        --block-sizes 1,16 --steps 10 --out results/profile_16k.jsonl; }
 stage_zc16()     { rm -f results/zc_16k.jsonl
-                   $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
-                        --resident-layers 0,18 --block-sizes 1,16 --out results/zc_16k.jsonl; }
+                   $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy --zc-split 0,1 \
+                        --resident-layers 0,18 --block-sizes 1,16 --out results/zc_16k.jsonl
+                   # split rows at tail 64 ran above (--zc-split 0,1); larger windows with hbm for matches_hbm
+                   for tk in 2048 8192; do
+                     $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,zerocopy --zc-split 1 \
+                          --resident-layers 0 --tail-keep "$tk" --block-sizes 1,16 --out results/zc_16k.jsonl; done; }
 stage_zc8()      { rm -f results/zc_8k.jsonl
-                   $RUN --dataset speed:throughput_8k --max-samples "$N" --arms hbm,ours,zerocopy \
-                        --resident-layers 0,18 --block-sizes 1,16 --out results/zc_8k.jsonl; }
+                   $RUN --dataset speed:throughput_8k --max-samples "$N" --arms hbm,ours,zerocopy --zc-split 0,1 \
+                        --resident-layers 0,18 --block-sizes 1,16 --out results/zc_8k.jsonl
+                   # split rows at tail 64 ran above (--zc-split 0,1); larger windows with hbm for matches_hbm
+                   for tk in 2048 8192; do
+                     $RUN --dataset speed:throughput_8k --max-samples "$N" --arms hbm,zerocopy --zc-split 1 \
+                          --resident-layers 0 --tail-keep "$tk" --block-sizes 1,16 --out results/zc_8k.jsonl; done; }
 stage_layers()   { for c in 8k 16k; do rm -f "results/layer_times_$c.jsonl"
                      python measure_layers.py --dataset "speed:throughput_$c" --max-samples "$N" \
                          --block-sizes 1,16 --out "results/layer_times_$c.jsonl"; done; }
 stage_evict()    { rm -f results/evict_16k.jsonl
                    # policy = (which layers resident, how many recent tokens stay in HBM per layer)
                    for tk in 2048 8192; do
-                     $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
+                     $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy --zc-split 0,1 \
                           --resident-layers 0 --tail-keep "$tk" --block-sizes 1,16 --out results/evict_16k.jsonl; done
                    $RUN --dataset speed:throughput_16k --max-samples "$N" --arms hbm,ours,zerocopy \
                         --resident-layers 18 --resident-mode last --block-sizes 1,16 --out results/evict_16k.jsonl; }
 stage_zc32()     { rm -f results/zc_32k.jsonl
-                   $RUN --dataset speed:throughput_32k --max-samples 3 --arms hbm,ours,zerocopy \
-                        --resident-layers 0 --block-sizes 1,16 --out results/zc_32k.jsonl; }
+                   $RUN --dataset speed:throughput_32k --max-samples 3 --arms hbm,ours,zerocopy --zc-split 0,1 \
+                        --resident-layers 0 --block-sizes 1,16 --out results/zc_32k.jsonl
+                   for tk in 2048 8192; do
+                     $RUN --dataset speed:throughput_32k --max-samples 3 --arms hbm,zerocopy --zc-split 1 \
+                          --resident-layers 0 --tail-keep "$tk" --block-sizes 1,16 --out results/zc_32k.jsonl; done; }
 stage_kernel()    { TRITON_INTERPRET=1 python test_kv_host_attn.py && python test_kv_host_attn.py && python bench_kv_host_attn.py; }
 stage_summarize(){ python summarize_followups.py; }
 
