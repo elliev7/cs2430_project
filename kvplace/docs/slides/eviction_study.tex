@@ -108,7 +108,7 @@
 
 \begin{frame}
   \frametitle{Cost of offloading: PCIe against GH200}
-  \framesubtitle{At 16K, moving all KV to host costs speculative decoding 3\% on GH200 and 2$\times$ on the L40S}
+  \framesubtitle{Moving all KV to host costs speculative decoding 3\% at 16K on GH200 (13\% at 8K), against 2$\times$ on the L40S}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -132,12 +132,12 @@
   \end{tikzpicture}
 
   \raggedright
-  \vspace{0.3em}Copy pipeline, mean of 6 prompts. Ordinary decoding on GH200 still pays 53\% at full offload.
+  \vspace{0.3em}16K context, copy pipeline, mean of 6 prompts. Ordinary decoding on GH200 pays 53\% here, and 30\% to 71\% in other runs.
 \end{frame}
 
 \begin{frame}
-  \frametitle{The decode step is CPU-bound}
-  \framesubtitle{Ordinary decoding on GH200 is 10 ms of GPU work inside a 48 ms step}
+  \frametitle{Ordinary decoding is CPU-bound}
+  \framesubtitle{10 ms of GPU work inside a 48 ms step on GH200; speculative verification is 70\% GPU}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
@@ -163,7 +163,7 @@
   \end{tikzpicture}
 
   \raggedright
-  \vspace{0.3em}16K context, one prompt, 10 steps; copy and zero-copy have all KV in host memory. Host reads hide behind Python overhead as well as behind GPU compute.
+  \vspace{0.3em}16K context, one prompt, 9 to 14 steps; copy and zero-copy have all KV in host memory. Host reads hide behind Python overhead as well as behind GPU compute.
 \end{frame}
 
 \begin{frame}
@@ -194,12 +194,12 @@
   \end{tikzpicture}
 
   \raggedright
-  \vspace{0.3em}GH200, all KV in host memory. Kernels read mapped host memory at 332 GB/s, 95\% of the copy engine. The speculative loss comes from the attention path re-reading host KV, not from the link.
+  \vspace{0.3em}GH200, all KV in host memory, 4 prompts (3 at 32K). Kernels read host memory at 332 GB/s, 95\% of the copy engine. Zero-copy prefill is slower: 1.9 s to first token against 0.6 s at 16K.
 \end{frame}
 
 \begin{frame}
   \frametitle{Which KV to keep on the GPU for one request}
-  \framesubtitle{For speculative decoding, a window of recent tokens beats keeping half the layers, at a third of the memory}
+  \framesubtitle{For speculative decoding, a window of recent tokens is as fast as keeping half the layers, at a third of the memory}
   \centering
   \small
   \begin{tabular}{@{}p{3.5in}rrr@{}}
@@ -207,7 +207,7 @@
     Kept on the GPU & GPU KV (MB) & Ordinary step (ms) & Speculative step (ms) \\
     \midrule
     Nothing but a 64-token tail & 155 & 68.1 & 62.5 \\
-    Last 2,048 tokens of every layer & 448 & 62.6 & \textbf{56.1} \\
+    Last 2,048 tokens of every layer & 448 & 62.6 & 56.1 \\
     Last 8,192 tokens of every layer & 1,354 & 62.0 & 57.9 \\
     First 18 layers & 1,352 & \textbf{47.1} & 59.2 \\
     Last 18 layers & 1,352 & 61.6 & 57.8 \\
@@ -217,7 +217,7 @@
 
   \gap
   \normalsize\raggedright
-  GH200, 16K context, copy pipeline, 4 prompts; the last row is from the 6-prompt sweep. Ordinary decoding prefers whole layers on the GPU, first layers before last.
+  GH200, 16K, copy pipeline, 4 prompts. Rows come from three runs, and the same configuration differs by 3 to 5 ms between runs, so speculative gaps under 5 ms are not resolved.
 \end{frame}
 
 \begin{frame}
@@ -249,7 +249,7 @@
   \end{tikzpicture}
 
   \raggedright
-  \vspace{0.3em}Stock attention copies the KV 4$\times$ for grouped-query heads and regrows the cache every step; on GH200 these were 19 of 45 GPU ms. A host-read kernel and CUDA graphs pass correctness tests on the A40. None of this has been timed on GH200.
+  \vspace{0.3em}Stock attention copies the KV 4$\times$ for grouped-query heads and regrows the cache every step; on GH200 these were 19 of 45 GPU ms. A host-read kernel and CUDA graphs were also built and run on the A40. None of this has been timed on GH200.
 \end{frame}
 
 \begin{frame}
@@ -258,9 +258,9 @@
   \begin{itemize}
     \item \textbf{Batch size 1.} No serving benchmark; capacity gains are inferred from per-request memory.
     \item \textbf{CPU-bound step.} A GPU-bound engine would expose host reads that are hidden here.
-    \item \textbf{Baseline.} The stock all-on-GPU cache is 13 ms per step slower than the preallocated one on GH200, so comparisons use the preallocated cache.
-    \item \textbf{Few prompts.} 3 to 6 per setting; ordinary full-offload steps ranged from 46 to 70 ms across runs.
-    \item \textbf{Cost model.} It fit the L40S within 1.3\%. On held-out GH200 runs its error is 44\%, or 12\% with an added CPU term.
+    \item \textbf{Baseline.} On GH200 the stock all-on-GPU cache is 13 ms per ordinary step slower than the preallocated one, so comparisons use the preallocated cache.
+    \item \textbf{Few prompts.} 3 to 6 per setting, one for the profile; ordinary full-offload steps ranged from 46 to 70 ms across runs.
+    \item \textbf{Cost model.} Mean error 1.3\% on the L40S. On held-out GH200 runs: 44\%, 21\% with a corrected reference, 12\% with an added CPU term.
     \item \textbf{Fixes untested on GH200:} folded attention, host-read kernel, CUDA graphs.
   \end{itemize}
 \end{frame}
@@ -502,7 +502,7 @@
   \end{tikzpicture}
 
   \raggedright
-  \vspace{0.3em}PCIe is 13.5 GB/s, NVLink 341 GB/s. 2 GB of host memory holds about a quarter of the documents; 512 GB holds all. Timing is a stand-in, and about 70\% of it is queueing.
+  \vspace{0.3em}PCIe is 13.5 GB/s, NVLink 341 GB/s. 2 GB of host memory holds about a quarter of the documents; 512 GB holds all. Timing is a stand-in; without a host tier about 70\% of it is queueing.
 \end{frame}
 
 \begin{frame}
@@ -521,9 +521,9 @@
   \frametitle{Summary}
   \framesubtitle{On GH200 the host link is fast enough to hide KV reads behind speculative verification; eviction policy matters when no fast host tier holds the KV}
   \begin{itemize}
-    \item \textbf{Hardware.} At 16K, moving all verifier KV to host costs speculative decoding 3\% on GH200, against 2$\times$ on a PCIe L40S.
+    \item \textbf{Hardware.} Moving all verifier KV to host costs speculative decoding 3\% at 16K on GH200 (13\% at 8K), against 2$\times$ on a PCIe L40S.
     \item Zero-copy reads run at 332 GB/s and win for ordinary decoding, but lose for speculative verification at 16K and 32K.
-    \item The step is CPU-bound, so these margins may shrink on a GPU-bound engine.
+    \item Ordinary decoding is CPU-bound in this stack, so its margins may change on a GPU-bound engine.
     \item \textbf{Simulation.} Separating shared from private blocks gives a 45.1\% GPU hit ratio at 640 blocks, against 42.6\% for LFU and 36.6\% for the vLLM default.
     \item With every document on a 341 GB/s host tier, eviction policy stops mattering in the simulator.
     \item \textbf{Untested:} batched serving on GH200, the attention fixes on GH200, multi-turn workloads.
