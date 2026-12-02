@@ -1,0 +1,534 @@
+Processing /app/LLMServingSim/astra-sim/extern/graph_frontend/chakra
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Collecting HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6 (from chakra==0.0.4)
+  Cloning https://github.com/facebookresearch/HolisticTraceAnalysis.git (to revision d731cc2e2249976c97129d409a83bd53d93051f6) to /tmp/pip-install-5ls1hif3/holistictraceanalysis_ec2a7c299cdb4122aeb9af2241b2c983
+  Running command git clone --filter=blob:none --quiet https://github.com/facebookresearch/HolisticTraceAnalysis.git /tmp/pip-install-5ls1hif3/holistictraceanalysis_ec2a7c299cdb4122aeb9af2241b2c983
+  Running command git rev-parse -q --verify 'sha^d731cc2e2249976c97129d409a83bd53d93051f6'
+  Running command git fetch -q https://github.com/facebookresearch/HolisticTraceAnalysis.git d731cc2e2249976c97129d409a83bd53d93051f6
+  Running command git checkout -q d731cc2e2249976c97129d409a83bd53d93051f6
+  Running command git submodule update --init --recursive -q
+  Resolved https://github.com/facebookresearch/HolisticTraceAnalysis.git to commit d731cc2e2249976c97129d409a83bd53d93051f6
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Collecting protobuf<8,>=7.35.1 (from chakra==0.0.4)
+  Using cached protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl.metadata (595 bytes)
+Requirement already satisfied: graphviz in /opt/venv/astra-sim/lib/python3.10/site-packages (from chakra==0.0.4) (0.20.3)
+Collecting networkx (from chakra==0.0.4)
+  Downloading networkx-3.4.2-py3-none-any.whl.metadata (6.3 kB)
+Collecting pydot (from chakra==0.0.4)
+  Downloading pydot-4.0.1-py3-none-any.whl.metadata (11 kB)
+Collecting jupyterlab>=3.5.1 (from HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyterlab-4.6.6-py3-none-any.whl.metadata (16 kB)
+Requirement already satisfied: numpy>=1.23.5 in /opt/venv/astra-sim/lib/python3.10/site-packages (from HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (1.23.5)
+Requirement already satisfied: pandas>=1.5.2 in /opt/venv/astra-sim/lib/python3.10/site-packages (from HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (1.5.3)
+Collecting plotly>=5.11.0 (from HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading plotly-7.2.0-py3-none-any.whl.metadata (9.2 kB)
+Collecting pytest>=7.4.4 (from HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading pytest-9.2.0-py3-none-any.whl.metadata (7.9 kB)
+Requirement already satisfied: pyparsing>=3.1.0 in /opt/venv/astra-sim/lib/python3.10/site-packages (from pydot->chakra==0.0.4) (3.3.3)
+Collecting async-lru>=1.0.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading async_lru-2.4.0-py3-none-any.whl.metadata (10 kB)
+Collecting httpx<1,>=0.25.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading httpx-0.29.0-py3-none-any.whl.metadata (7.1 kB)
+Collecting ipykernel!=6.30.0,>=6.5.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading ipykernel-7.3.0-py3-none-any.whl.metadata (4.5 kB)
+Collecting jinja2>=3.0.3 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+Collecting jupyter-builder>=1.0.2 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyter_builder-1.3.0-py3-none-any.whl.metadata (8.5 kB)
+Collecting jupyter-core (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyter_core-5.9.1-py3-none-any.whl.metadata (1.5 kB)
+Collecting jupyter-lsp>=2.0.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyter_lsp-2.3.1-py3-none-any.whl.metadata (1.8 kB)
+Collecting jupyter-server<3,>=2.19.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyter_server-2.21.1-py3-none-any.whl.metadata (8.5 kB)
+Collecting jupyterlab-server<3,>=2.28.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyterlab_server-2.28.1-py3-none-any.whl.metadata (5.8 kB)
+Collecting notebook-shim>=0.2 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading notebook_shim-0.2.4-py3-none-any.whl.metadata (4.0 kB)
+Requirement already satisfied: packaging>=23.2 in /opt/venv/astra-sim/lib/python3.10/site-packages (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (26.4)
+Collecting tomli>=1.2.2 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading tomli-2.5.0-py3-none-any.whl.metadata (10 kB)
+Collecting tornado>=6.2.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading tornado-6.5.10-cp39-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (2.8 kB)
+Collecting traitlets (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading traitlets-5.16.1-py3-none-any.whl.metadata (10 kB)
+Collecting typing-extensions>=4.4.0 (from jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Using cached typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Requirement already satisfied: python-dateutil>=2.8.1 in /opt/venv/astra-sim/lib/python3.10/site-packages (from pandas>=1.5.2->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (2.9.0.post0)
+Requirement already satisfied: pytz>=2020.1 in /opt/venv/astra-sim/lib/python3.10/site-packages (from pandas>=1.5.2->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (2024.2)
+Collecting narwhals>=1.15.1 (from plotly>=5.11.0->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading narwhals-2.29.0-py3-none-any.whl.metadata (15 kB)
+Collecting exceptiongroup>=1 (from pytest>=7.4.4->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading exceptiongroup-1.3.2-py3-none-any.whl.metadata (7.1 kB)
+Collecting iniconfig>=2 (from pytest>=7.4.4->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+Collecting pluggy<2,>=1.6 (from pytest>=7.4.4->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+Requirement already satisfied: pygments>=2.15 in /opt/venv/astra-sim/lib/python3.10/site-packages (from pytest>=7.4.4->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (2.21.0)
+Collecting anyio (from httpx<1,>=0.25.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading anyio-4.16.0-py3-none-any.whl.metadata (4.7 kB)
+Collecting certifi (from httpx<1,>=0.25.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Collecting httpcore==1.* (from httpx<1,>=0.25.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading httpcore-1.0.9-py3-none-any.whl.metadata (21 kB)
+Collecting idna (from httpx<1,>=0.25.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+Collecting h11>=0.16 (from httpcore==1.*->httpx<1,>=0.25.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading h11-0.16.0-py3-none-any.whl.metadata (8.3 kB)
+Collecting comm>=0.1.1 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading comm-0.2.3-py3-none-any.whl.metadata (3.7 kB)
+Collecting debugpy>=1.6.5 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading debugpy-1.8.22-cp310-cp310-manylinux_2_34_x86_64.whl.metadata (1.4 kB)
+Collecting ipython>=7.23.1 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading ipython-8.39.0-py3-none-any.whl.metadata (5.1 kB)
+Collecting jupyter-client>=8.9.0 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyter_client-8.10.0-py3-none-any.whl.metadata (8.5 kB)
+Collecting matplotlib-inline>=0.1 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading matplotlib_inline-0.2.2-py3-none-any.whl.metadata (2.4 kB)
+Collecting nest-asyncio2>=1.7.0 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading nest_asyncio2-1.7.4-py3-none-any.whl.metadata (7.0 kB)
+Collecting psutil>=5.7 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl.metadata (22 kB)
+Collecting pyzmq>=25 (from ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading pyzmq-27.3.0-cp310-cp310-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl.metadata (3.8 kB)
+Collecting MarkupSafe>=2.0 (from jinja2>=3.0.3->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading markupsafe-3.0.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl.metadata (2.7 kB)
+Collecting platformdirs>=2.5 (from jupyter-core->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading platformdirs-4.12.4-py3-none-any.whl.metadata (5.5 kB)
+Collecting argon2-cffi>=21.1 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading argon2_cffi-25.1.0-py3-none-any.whl.metadata (4.1 kB)
+Collecting jupyter-events>=0.11.0 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyter_events-0.12.1-py3-none-any.whl.metadata (5.8 kB)
+Collecting jupyter-server-terminals>=0.4.4 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyter_server_terminals-0.5.4-py3-none-any.whl.metadata (5.9 kB)
+Collecting nbconvert>=6.4.4 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading nbconvert-7.17.2-py3-none-any.whl.metadata (8.4 kB)
+Collecting nbformat>=5.3.0 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading nbformat-5.11.1-py3-none-any.whl.metadata (3.7 kB)
+Collecting overrides>=5.0 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading overrides-7.7.0-py3-none-any.whl.metadata (5.8 kB)
+Collecting prometheus-client>=0.9 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading prometheus_client-0.26.0-py3-none-any.whl.metadata (2.1 kB)
+Collecting send2trash>=1.8.2 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading send2trash-2.2.0-py3-none-any.whl.metadata (4.1 kB)
+Collecting terminado>=0.8.3 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading terminado-0.18.1-py3-none-any.whl.metadata (5.8 kB)
+Collecting websocket-client>=1.7 (from jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading websocket_client-1.9.2-py3-none-any.whl.metadata (8.3 kB)
+Collecting babel>=2.10 (from jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading babel-2.19.0-py3-none-any.whl.metadata (2.6 kB)
+Collecting json5>=0.9.0 (from jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading json5-0.17.3-py3-none-any.whl.metadata (27 kB)
+Collecting jsonschema>=4.18.0 (from jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jsonschema-4.26.0-py3-none-any.whl.metadata (7.6 kB)
+Collecting requests>=2.31 (from jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Requirement already satisfied: six>=1.5 in /opt/venv/astra-sim/lib/python3.10/site-packages (from python-dateutil>=2.8.1->pandas>=1.5.2->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (1.16.0)
+Collecting argon2-cffi-bindings (from argon2-cffi>=21.1->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl.metadata (7.6 kB)
+Collecting decorator (from ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading decorator-5.3.2-py3-none-any.whl.metadata (4.1 kB)
+Collecting jedi>=0.16 (from ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jedi-0.20.1-py2.py3-none-any.whl.metadata (23 kB)
+Collecting pexpect>4.3 (from ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading pexpect-4.9.0-py2.py3-none-any.whl.metadata (2.5 kB)
+Collecting prompt_toolkit<3.1.0,>=3.0.41 (from ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading prompt_toolkit-3.0.53-py3-none-any.whl.metadata (6.4 kB)
+Collecting stack_data (from ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading stack_data-0.6.3-py3-none-any.whl.metadata (18 kB)
+Collecting attrs>=22.2.0 (from jsonschema>=4.18.0->jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading attrs-26.1.0-py3-none-any.whl.metadata (8.8 kB)
+Collecting jsonschema-specifications>=2023.03.6 (from jsonschema>=4.18.0->jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl.metadata (2.9 kB)
+Collecting referencing>=0.28.4 (from jsonschema>=4.18.0->jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading referencing-0.37.0-py3-none-any.whl.metadata (2.8 kB)
+Collecting rpds-py>=0.25.0 (from jsonschema>=4.18.0->jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading rpds_py-0.30.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (4.1 kB)
+Collecting python-json-logger>=2.0.4 (from jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading python_json_logger-4.2.0-py3-none-any.whl.metadata (2.9 kB)
+Requirement already satisfied: pyyaml>=5.3 in /opt/venv/astra-sim/lib/python3.10/site-packages (from jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (6.0.4)
+Collecting rfc3339-validator (from jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading rfc3339_validator-0.1.4-py2.py3-none-any.whl.metadata (1.5 kB)
+Collecting rfc3986-validator>=0.1.1 (from jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading rfc3986_validator-0.1.1-py2.py3-none-any.whl.metadata (1.7 kB)
+Collecting beautifulsoup4 (from nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading beautifulsoup4-4.15.0-py3-none-any.whl.metadata (3.8 kB)
+Collecting bleach!=5.0.0 (from bleach[css]!=5.0.0->nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading bleach-6.4.0-py3-none-any.whl.metadata (32 kB)
+Collecting defusedxml (from nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading defusedxml-0.7.1-py2.py3-none-any.whl.metadata (32 kB)
+Collecting jupyterlab-pygments (from nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jupyterlab_pygments-0.3.0-py3-none-any.whl.metadata (4.4 kB)
+Collecting mistune<4,>=2.0.3 (from nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading mistune-3.4.0-py3-none-any.whl.metadata (2.1 kB)
+Collecting nbclient>=0.5.0 (from nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading nbclient-0.11.0-py3-none-any.whl.metadata (7.3 kB)
+Collecting pandocfilters>=1.4.1 (from nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading pandocfilters-1.5.1-py2.py3-none-any.whl.metadata (9.0 kB)
+Collecting fastjsonschema>=2.15 (from nbformat>=5.3.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading fastjsonschema-2.22.3-py3-none-any.whl.metadata (2.1 kB)
+Collecting charset_normalizer<4,>=2 (from requests>=2.31->jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading charset_normalizer-3.5.3-cp310-cp310-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+Collecting urllib3<3,>=1.26 (from requests>=2.31->jupyterlab-server<3,>=2.28.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+Collecting ptyprocess (from terminado>=0.8.3->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading ptyprocess-0.7.0-py2.py3-none-any.whl.metadata (1.3 kB)
+Collecting webencodings (from bleach!=5.0.0->bleach[css]!=5.0.0->nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading webencodings-0.6.1-py3-none-any.whl.metadata (3.4 kB)
+Collecting tinycss2>=1.1.0 (from bleach[css]!=5.0.0->nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading tinycss2-1.5.1-py3-none-any.whl.metadata (3.0 kB)
+Collecting parso<0.9.0,>=0.8.7 (from jedi>=0.16->ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading parso-0.8.7-py2.py3-none-any.whl.metadata (8.2 kB)
+Collecting fqdn (from jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading fqdn-1.6.0-py3-none-any.whl.metadata (9.4 kB)
+Collecting isoduration (from jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading isoduration-20.11.0-py3-none-any.whl.metadata (5.7 kB)
+Collecting jsonpointer>1.13 (from jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading jsonpointer-3.12-py3-none-any.whl.metadata (2.7 kB)
+Collecting rfc3987-syntax>=1.1.0 (from jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading rfc3987_syntax-1.1.0-py3-none-any.whl.metadata (7.7 kB)
+Collecting uri-template (from jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading uri_template-1.3.0-py3-none-any.whl.metadata (8.8 kB)
+Collecting webcolors>=24.6.0 (from jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading webcolors-25.10.0-py3-none-any.whl.metadata (2.2 kB)
+Collecting wcwidth>=0.1.4 (from prompt_toolkit<3.1.0,>=3.0.41->ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading wcwidth-0.9.5-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (26 kB)
+Collecting cffi>=1.0.1 (from argon2-cffi-bindings->argon2-cffi>=21.1->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading cffi-2.1.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+Collecting soupsieve>=1.6.1 (from beautifulsoup4->nbconvert>=6.4.4->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading soupsieve-2.10-py3-none-any.whl.metadata (4.4 kB)
+Collecting executing>=1.2.0 (from stack_data->ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading executing-2.3.0-py3-none-any.whl.metadata (9.1 kB)
+Collecting asttokens>=2.1.0 (from stack_data->ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading asttokens-3.0.2-py3-none-any.whl.metadata (5.7 kB)
+Collecting pure-eval (from stack_data->ipython>=7.23.1->ipykernel!=6.30.0,>=6.5.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading pure_eval-0.2.4-py3-none-any.whl.metadata (6.4 kB)
+Collecting pycparser (from cffi>=1.0.1->argon2-cffi-bindings->argon2-cffi>=21.1->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading pycparser-3.11-py3-none-any.whl.metadata (8.2 kB)
+Collecting lark>=1.2.2 (from rfc3987-syntax>=1.1.0->jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading lark-1.3.1-py3-none-any.whl.metadata (1.8 kB)
+Collecting arrow>=0.15.0 (from isoduration->jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4)
+  Downloading arrow-1.4.0-py3-none-any.whl.metadata (7.7 kB)
+Requirement already satisfied: tzdata in /opt/venv/astra-sim/lib/python3.10/site-packages (from arrow>=0.15.0->isoduration->jsonschema[format-nongpl]>=4.18.0->jupyter-events>=0.11.0->jupyter-server<3,>=2.19.0->jupyterlab>=3.5.1->HolisticTraceAnalysis@ git+https://github.com/facebookresearch/HolisticTraceAnalysis.git@d731cc2e2249976c97129d409a83bd53d93051f6->chakra==0.0.4) (2024.2)
+Using cached protobuf-7.36.2-cp310-abi3-manylinux2014_x86_64.whl (343 kB)
+Downloading networkx-3.4.2-py3-none-any.whl (1.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.7/1.7 MB 373.3 kB/s eta 0:00:00
+Downloading pydot-4.0.1-py3-none-any.whl (37 kB)
+Downloading jupyterlab-4.6.6-py3-none-any.whl (17.3 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.3/17.3 MB 732.7 kB/s eta 0:00:00
+Downloading plotly-7.2.0-py3-none-any.whl (9.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 9.7/9.7 MB 586.9 kB/s eta 0:00:00
+Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+Downloading async_lru-2.4.0-py3-none-any.whl (10 kB)
+Downloading exceptiongroup-1.3.2-py3-none-any.whl (16 kB)
+Downloading httpx-0.29.0-py3-none-any.whl (73 kB)
+Downloading httpcore-1.0.9-py3-none-any.whl (78 kB)
+Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+Downloading ipykernel-7.3.0-py3-none-any.whl (120 kB)
+Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+Downloading jupyter_builder-1.3.0-py3-none-any.whl (950 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 950.3/950.3 kB 913.0 kB/s eta 0:00:00
+Downloading jupyter_core-5.9.1-py3-none-any.whl (29 kB)
+Downloading jupyter_lsp-2.3.1-py3-none-any.whl (77 kB)
+Downloading jupyter_server-2.21.1-py3-none-any.whl (394 kB)
+Downloading jupyterlab_server-2.28.1-py3-none-any.whl (60 kB)
+Downloading narwhals-2.29.0-py3-none-any.whl (501 kB)
+Downloading notebook_shim-0.2.4-py3-none-any.whl (13 kB)
+Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+Downloading tomli-2.5.0-py3-none-any.whl (14 kB)
+Downloading tornado-6.5.10-cp39-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (467 kB)
+Downloading traitlets-5.16.1-py3-none-any.whl (86 kB)
+Using cached typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading anyio-4.16.0-py3-none-any.whl (134 kB)
+Downloading argon2_cffi-25.1.0-py3-none-any.whl (14 kB)
+Downloading babel-2.19.0-py3-none-any.whl (11.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11.0/11.0 MB 678.5 kB/s eta 0:00:00
+Downloading comm-0.2.3-py3-none-any.whl (7.3 kB)
+Downloading debugpy-1.8.22-cp310-cp310-manylinux_2_34_x86_64.whl (3.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.0/3.0 MB 847.9 kB/s eta 0:00:00
+Downloading idna-3.20-py3-none-any.whl (69 kB)
+Downloading ipython-8.39.0-py3-none-any.whl (831 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 831.8/831.8 kB 812.6 kB/s eta 0:00:00
+Downloading json5-0.17.3-py3-none-any.whl (34 kB)
+Downloading jsonschema-4.26.0-py3-none-any.whl (90 kB)
+Downloading jupyter_client-8.10.0-py3-none-any.whl (110 kB)
+Downloading jupyter_events-0.12.1-py3-none-any.whl (19 kB)
+Downloading jupyter_server_terminals-0.5.4-py3-none-any.whl (13 kB)
+Downloading markupsafe-3.0.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (20 kB)
+Downloading matplotlib_inline-0.2.2-py3-none-any.whl (9.5 kB)
+Downloading nbconvert-7.17.2-py3-none-any.whl (262 kB)
+Downloading nbformat-5.11.1-py3-none-any.whl (79 kB)
+Downloading nest_asyncio2-1.7.4-py3-none-any.whl (8.5 kB)
+Downloading overrides-7.7.0-py3-none-any.whl (17 kB)
+Downloading platformdirs-4.12.4-py3-none-any.whl (32 kB)
+Downloading prometheus_client-0.26.0-py3-none-any.whl (64 kB)
+Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+Downloading pyzmq-27.3.0-cp310-cp310-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl (874 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 874.9/874.9 kB 548.3 kB/s eta 0:00:00
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+Downloading send2trash-2.2.0-py3-none-any.whl (17 kB)
+Downloading terminado-0.18.1-py3-none-any.whl (14 kB)
+Downloading websocket_client-1.9.2-py3-none-any.whl (95 kB)
+Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+Downloading bleach-6.4.0-py3-none-any.whl (165 kB)
+Downloading charset_normalizer-3.5.3-cp310-cp310-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (263 kB)
+Downloading fastjsonschema-2.22.3-py3-none-any.whl (28 kB)
+Downloading h11-0.16.0-py3-none-any.whl (37 kB)
+Downloading jedi-0.20.1-py2.py3-none-any.whl (4.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 643.3 kB/s eta 0:00:00
+Downloading jsonschema_specifications-2025.9.1-py3-none-any.whl (18 kB)
+Downloading mistune-3.4.0-py3-none-any.whl (70 kB)
+Downloading nbclient-0.11.0-py3-none-any.whl (25 kB)
+Downloading pandocfilters-1.5.1-py2.py3-none-any.whl (8.7 kB)
+Downloading pexpect-4.9.0-py2.py3-none-any.whl (63 kB)
+Downloading prompt_toolkit-3.0.53-py3-none-any.whl (392 kB)
+Downloading ptyprocess-0.7.0-py2.py3-none-any.whl (13 kB)
+Downloading python_json_logger-4.2.0-py3-none-any.whl (14 kB)
+Downloading referencing-0.37.0-py3-none-any.whl (26 kB)
+Downloading rfc3986_validator-0.1.1-py2.py3-none-any.whl (4.2 kB)
+Downloading rpds_py-0.30.0-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (390 kB)
+Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+Downloading argon2_cffi_bindings-26.2.0-cp310-abi3-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl (26 kB)
+Downloading beautifulsoup4-4.15.0-py3-none-any.whl (109 kB)
+Downloading decorator-5.3.2-py3-none-any.whl (11 kB)
+Downloading defusedxml-0.7.1-py2.py3-none-any.whl (25 kB)
+Downloading jupyterlab_pygments-0.3.0-py3-none-any.whl (15 kB)
+Downloading rfc3339_validator-0.1.4-py2.py3-none-any.whl (3.5 kB)
+Downloading stack_data-0.6.3-py3-none-any.whl (24 kB)
+Downloading asttokens-3.0.2-py3-none-any.whl (28 kB)
+Downloading cffi-2.1.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (218 kB)
+Downloading executing-2.3.0-py3-none-any.whl (29 kB)
+Downloading jsonpointer-3.12-py3-none-any.whl (10 kB)
+Downloading parso-0.8.7-py2.py3-none-any.whl (107 kB)
+Downloading rfc3987_syntax-1.1.0-py3-none-any.whl (8.0 kB)
+Downloading soupsieve-2.10-py3-none-any.whl (38 kB)
+Downloading tinycss2-1.5.1-py3-none-any.whl (28 kB)
+Downloading wcwidth-0.9.5-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (822 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 822.7/822.7 kB 892.6 kB/s eta 0:00:00
+Downloading webcolors-25.10.0-py3-none-any.whl (14 kB)
+Downloading webencodings-0.6.1-py3-none-any.whl (8.7 kB)
+Downloading fqdn-1.6.0-py3-none-any.whl (12 kB)
+Downloading isoduration-20.11.0-py3-none-any.whl (11 kB)
+Downloading pure_eval-0.2.4-py3-none-any.whl (11 kB)
+Downloading uri_template-1.3.0-py3-none-any.whl (11 kB)
+Downloading arrow-1.4.0-py3-none-any.whl (68 kB)
+Downloading lark-1.3.1-py3-none-any.whl (113 kB)
+Downloading pycparser-3.11-py3-none-any.whl (51 kB)
+Building wheels for collected packages: chakra, HolisticTraceAnalysis
+  Building wheel for chakra (pyproject.toml): started
+  Building wheel for chakra (pyproject.toml): finished with status 'done'
+  Created wheel for chakra: filename=chakra-0.0.4-py3-none-any.whl size=68704 sha256=4a77eb505233262c17cba856b94f963f1992f763b116ea52c675a0991be62865
+  Stored in directory: /tmp/pip-ephem-wheel-cache-waiybudf/wheels/36/17/7a/8bc4404a7a4e004b56a6e2da1c566c73e4ed4f0c3272b3d6b6
+  Building wheel for HolisticTraceAnalysis (pyproject.toml): started
+  Building wheel for HolisticTraceAnalysis (pyproject.toml): finished with status 'done'
+  Created wheel for HolisticTraceAnalysis: filename=holistictraceanalysis-0.2.0-py3-none-any.whl size=413127 sha256=170e953bcbfaa4ba1d9bc6ab7d140b07a3831631bdccd4d2f5195ec69c77d9a8
+  Stored in directory: /root/.cache/pip/wheels/23/9a/77/3e141427e57242eb8c3b9086ad184009a7c49ccedd9a53e559
+Successfully built chakra HolisticTraceAnalysis
+Installing collected packages: pure-eval, ptyprocess, websocket-client, webencodings, webcolors, wcwidth, urllib3, uri-template, typing-extensions, traitlets, tornado, tomli, soupsieve, send2trash, rpds-py, rfc3986-validator, rfc3339-validator, pyzmq, python-json-logger, pydot, pycparser, psutil, protobuf, prometheus-client, pluggy, platformdirs, pexpect, parso, pandocfilters, overrides, networkx, nest-asyncio2, narwhals, MarkupSafe, lark, jupyterlab-pygments, jsonpointer, json5, iniconfig, idna, h11, fqdn, fastjsonschema, executing, defusedxml, decorator, debugpy, comm, charset_normalizer, certifi, babel, attrs, asttokens, tinycss2, terminado, stack_data, rfc3987-syntax, requests, referencing, prompt_toolkit, plotly, mistune, matplotlib-inline, jupyter-core, jinja2, jedi, httpcore, exceptiongroup, cffi, bleach, beautifulsoup4, async-lru, arrow, pytest, jupyter-server-terminals, jupyter-client, jupyter-builder, jsonschema-specifications, isoduration, ipython, argon2-cffi-bindings, anyio, jsonschema, ipykernel, httpx, argon2-cffi, nbformat, nbclient, jupyter-events, nbconvert, jupyter-server, notebook-shim, jupyterlab-server, jupyter-lsp, jupyterlab, HolisticTraceAnalysis, chakra
+  Attempting uninstall: protobuf
+    Found existing installation: protobuf 5.28.3
+    Uninstalling protobuf-5.28.3:
+      Successfully uninstalled protobuf-5.28.3
+Successfully installed HolisticTraceAnalysis-0.2.0 MarkupSafe-3.0.4 anyio-4.16.0 argon2-cffi-25.1.0 argon2-cffi-bindings-26.2.0 arrow-1.4.0 asttokens-3.0.2 async-lru-2.4.0 attrs-26.1.0 babel-2.19.0 beautifulsoup4-4.15.0 bleach-6.4.0 certifi-2026.11.20 cffi-2.1.1 chakra-0.0.4 charset_normalizer-3.5.3 comm-0.2.3 debugpy-1.8.22 decorator-5.3.2 defusedxml-0.7.1 exceptiongroup-1.3.2 executing-2.3.0 fastjsonschema-2.22.3 fqdn-1.6.0 h11-0.16.0 httpcore-1.0.9 httpx-0.29.0 idna-3.20 iniconfig-2.3.1 ipykernel-7.3.0 ipython-8.39.0 isoduration-20.11.0 jedi-0.20.1 jinja2-3.1.6 json5-0.17.3 jsonpointer-3.12 jsonschema-4.26.0 jsonschema-specifications-2025.9.1 jupyter-builder-1.3.0 jupyter-client-8.10.0 jupyter-core-5.9.1 jupyter-events-0.12.1 jupyter-lsp-2.3.1 jupyter-server-2.21.1 jupyter-server-terminals-0.5.4 jupyterlab-4.6.6 jupyterlab-pygments-0.3.0 jupyterlab-server-2.28.1 lark-1.3.1 matplotlib-inline-0.2.2 mistune-3.4.0 narwhals-2.29.0 nbclient-0.11.0 nbconvert-7.17.2 nbformat-5.11.1 nest-asyncio2-1.7.4 networkx-3.4.2 notebook-shim-0.2.4 overrides-7.7.0 pandocfilters-1.5.1 parso-0.8.7 pexpect-4.9.0 platformdirs-4.12.4 plotly-7.2.0 pluggy-1.7.0 prometheus-client-0.26.0 prompt_toolkit-3.0.53 protobuf-7.36.2 psutil-7.2.2 ptyprocess-0.7.0 pure-eval-0.2.4 pycparser-3.11 pydot-4.0.1 pytest-9.2.0 python-json-logger-4.2.0 pyzmq-27.3.0 referencing-0.37.0 requests-2.34.2 rfc3339-validator-0.1.4 rfc3986-validator-0.1.1 rfc3987-syntax-1.1.0 rpds-py-0.30.0 send2trash-2.2.0 soupsieve-2.10 stack_data-0.6.3 terminado-0.18.1 tinycss2-1.5.1 tomli-2.5.0 tornado-6.5.10 traitlets-5.16.1 typing-extensions-4.16.0 uri-template-1.3.0 urllib3-2.8.0 wcwidth-0.9.5 webcolors-25.10.0 webencodings-0.6.1 websocket-client-1.9.2
+
+[notice] A new release of pip is available: 24.3.1 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- {fmt} version: 11.0.2
+-- Build type: RelWithDebInfo
+-- Build spdlog: 1.14.1
+-- Looking for pthread.h
+-- Looking for pthread.h - found
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Build type: RelWithDebInfo
+-- Found ZLIB: /usr/lib/x86_64-linux-gnu/libz.so (found version "1.2.11") 
+-- PROTOBUF_FROM_SOURCE = True
+-- Protobuf Include Dir: 
+-- Protobuf Library: 
+-- Protobuf Protoc Executable: 
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /app/LLMServingSim/astra-sim/build/astra_analytical/build
+[  1%] Building CXX object AstraSim/extern/helper/spdlog/CMakeFiles/spdlog.dir/src/stdout_sinks.cpp.o
+[  1%] Building CXX object AstraSim/extern/helper/spdlog/CMakeFiles/spdlog.dir/src/color_sinks.cpp.o
+[  1%] Building CXX object AstraSim/extern/helper/spdlog/CMakeFiles/spdlog.dir/src/cfg.cpp.o
+[  2%] Building CXX object AstraSim/extern/helper/fmt/CMakeFiles/fmt.dir/src/os.cc.o
+[  4%] Building CXX object AstraSim/extern/helper/spdlog/CMakeFiles/spdlog.dir/src/async.cpp.o
+[  4%] Building CXX object AstraSim/extern/helper/fmt/CMakeFiles/fmt.dir/src/format.cc.o
+[  5%] Building CXX object AstraSim/extern/helper/spdlog/CMakeFiles/spdlog.dir/src/spdlog.cpp.o
+[  6%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/contrib/graphbuilder.cpp.o
+[  8%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/binary.cpp.o
+[  9%] Building CXX object AstraSim/extern/helper/spdlog/CMakeFiles/spdlog.dir/src/file_sinks.cpp.o
+[  9%] Building CXX object AstraSim/extern/helper/spdlog/CMakeFiles/spdlog.dir/src/bundled_fmtlib_format.cpp.o
+[  9%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/contrib/graphbuilderadapter.cpp.o
+[ 10%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/convert.cpp.o
+[ 10%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/depthguard.cpp.o
+[ 11%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/directives.cpp.o
+[ 12%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/emit.cpp.o
+[ 12%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/emitfromevents.cpp.o
+[ 13%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/emitter.cpp.o
+[ 14%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/emitterstate.cpp.o
+[ 14%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/emitterutils.cpp.o
+[ 15%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/exceptions.cpp.o
+[ 16%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/exp.cpp.o
+[ 16%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/memory.cpp.o
+[ 17%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/node.cpp.o
+[ 18%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/node_data.cpp.o
+[ 19%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/nodeevents.cpp.o
+[ 19%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/nodebuilder.cpp.o
+[ 20%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/null.cpp.o
+[ 20%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/ostream_wrapper.cpp.o
+[ 21%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/parse.cpp.o
+[ 22%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/parser.cpp.o
+[ 22%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/regex_yaml.cpp.o
+[ 23%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/scanner.cpp.o
+[ 24%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/scanscalar.cpp.o
+[ 24%] Linking CXX static library libfmt.a
+[ 24%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/scantag.cpp.o
+[ 25%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/scantoken.cpp.o
+[ 25%] Built target fmt
+[ 26%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/simplekey.cpp.o
+[ 26%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/singledocparser.cpp.o
+[ 27%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/stream.cpp.o
+[ 28%] Building CXX object Analytical/yaml-cpp/CMakeFiles/yaml-cpp.dir/src/tag.cpp.o
+[ 28%] Linking CXX static library libyaml-cpp.a
+[ 28%] Built target yaml-cpp
+[ 29%] Linking CXX static library libspdlog.a
+[ 30%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/basic-topology/Ring.cpp.o
+[ 31%] Building CXX object Analytical/yaml-cpp/util/CMakeFiles/yaml-cpp-sandbox.dir/sandbox.cpp.o
+[ 32%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/basic-topology/FullyConnected.cpp.o
+[ 32%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/basic-topology/BasicTopology.cpp.o
+[ 32%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/basic-topology/Switch.cpp.o
+[ 34%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/network/Chunk.cpp.o
+[ 34%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/network/Device.cpp.o
+[ 34%] Building CXX object Analytical/yaml-cpp/util/CMakeFiles/yaml-cpp-read.dir/read.cpp.o
+[ 34%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/congestion_unaware/basic-topology/BasicTopology.cpp.o
+[ 35%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/congestion_unaware/basic-topology/FullyConnected.cpp.o
+[ 36%] Building CXX object Analytical/yaml-cpp/util/CMakeFiles/yaml-cpp-parse.dir/parse.cpp.o
+[ 36%] Built target spdlog
+[ 37%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/congestion_unaware/basic-topology/Ring.cpp.o
+[ 37%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/congestion_unaware/basic-topology/Switch.cpp.o
+[ 37%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/network/Link.cpp.o
+[ 38%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/congestion_unaware/multi-dim-topology/MultiDimTopology.cpp.o
+[ 39%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/topology/Helper.cpp.o
+[ 40%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/congestion_unaware/topology/Helper.cpp.o
+[ 41%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/congestion_aware/topology/Topology.cpp.o
+[ 41%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/common/NetworkFunction.cpp.o
+[ 42%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/common/Logging.cc.o
+[ 43%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/BaseStream.cc.o
+[ 43%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/congestion_unaware/topology/Topology.cpp.o
+[ 44%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/common/NetworkFunction.cpp.o
+[ 45%] Linking CXX executable parse
+[ 45%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/BasicEventHandlerData.cc.o
+[ 46%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/CSVWriter.cc.o
+[ 47%] Linking CXX executable read
+[ 48%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/CollectivePhase.cc.o
+[ 49%] Linking CXX executable sandbox
+[ 49%] Built target yaml-cpp-parse
+[ 50%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/common/event-queue/Event.cpp.o
+[ 50%] Built target yaml-cpp-read
+[ 51%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/common/event-queue/Event.cpp.o
+[ 51%] Built target yaml-cpp-sandbox
+[ 52%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/common/event-queue/EventList.cpp.o
+[ 52%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/CollectivePlan.cc.o
+[ 52%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/common/event-queue/EventList.cpp.o
+[ 52%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/common/event-queue/EventQueue.cpp.o
+[ 53%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/common/event-queue/EventQueue.cpp.o
+[ 54%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/CommunicatorGroup.cc.o
+[ 55%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/DataSet.cc.o
+[ 56%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Aware.dir/common/network-parser/NetworkParser.cpp.o
+[ 57%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/LogGP.cc.o
+[ 58%] Building CXX object Analytical/CMakeFiles/Analytical_Congestion_Unaware.dir/common/network-parser/NetworkParser.cpp.o
+[ 58%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/MemBus.cc.o
+[ 59%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/MemEventHandlerData.cc.o
+[ 60%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/MemMovRequest.cc.o
+[ 60%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/MyPacket.cc.o
+[ 61%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/PacketBundle.cc.o
+[ 62%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/QueueLevelHandler.cc.o
+[ 62%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/QueueLevels.cc.o
+[ 63%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/RecvPacketEventHandlerData.cc.o
+[ 64%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/RendezvousRecvData.cc.o
+[ 64%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/RendezvousSendData.cc.o
+[ 65%] Linking CXX static library ../lib/libAnalytical_Congestion_Aware.a
+[ 65%] Linking CXX static library ../lib/libAnalytical_Congestion_Unaware.a
+[ 67%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/SendPacketEventHandlerData.cc.o
+[ 66%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/Roofline.cc.o
+[ 67%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/SimRecvCaller.cc.o
+[ 68%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/SimSendCaller.cc.o
+[ 68%] Built target Analytical_Congestion_Unaware
+[ 68%] Built target Analytical_Congestion_Aware
+[ 69%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/StreamBaseline.cc.o
+[ 69%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/Sys.cc.o
+[ 70%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/Usage.cc.o
+[ 71%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/UsageTracker.cc.o
+[ 71%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/WorkloadLayerHandlerData.cc.o
+[ 72%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/collective/Algorithm.cc.o
+[ 73%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/collective/AllToAll.cc.o
+[ 73%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/collective/ChakraImpl.cc.o
+[ 74%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/collective/DoubleBinaryTreeAllReduce.cc.o
+[ 75%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/collective/HalvingDoubling.cc.o
+[ 75%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/collective/Ring.cc.o
+[ 76%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/scheduling/OfflineGreedy.cc.o
+[ 77%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/BinaryTree.cc.o
+[ 77%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/DoubleBinaryTreeTopology.cc.o
+[ 78%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/GeneralComplexTopology.cc.o
+[ 79%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/LocalRingGlobalBinaryTree.cc.o
+[ 79%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/LocalRingNodeA2AGlobalDBT.cc.o
+[ 80%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/Node.cc.o
+[ 81%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/RingTopology.cc.o
+[ 81%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/system/topology/Torus3D.cc.o
+[ 82%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/workload/HardwareResource.cc.o
+[ 83%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/astra-sim/workload/Workload.cc.o
+[ 84%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/extern/graph_frontend/chakra/schema/protobuf/et_def.pb.cc.o
+[ 84%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/extern/graph_frontend/chakra/src/feeder/et_feeder.cpp.o
+[ 85%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/extern/graph_frontend/chakra/src/feeder/et_feeder_node.cpp.o
+[ 86%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/extern/graph_frontend/chakra/src/feeder/json_node.cpp.o
+[ 86%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/extern/graph_frontend/chakra/src/feeder/wrapper_node.cpp.o
+[ 87%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/extern/graph_frontend/chakra/src/third_party/utils/protoio.cc.o
+[ 88%] Building CXX object AstraSim/CMakeFiles/AstraSim.dir/extern/memory_backend/analytical/AnalyticalMemory.cc.o
+[ 88%] Linking CXX static library ../lib/libAstraSim.a
+[ 88%] Built target AstraSim
+[ 89%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/congestion_unaware/CongestionUnawareNetworkApi.cc.o
+[ 90%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/congestion_aware/CongestionAwareNetworkApi.cc.o
+[ 91%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/congestion_unaware/main.cc.o
+[ 91%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/common/CallbackTracker.cc.o
+[ 93%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/common/ChunkIdGeneratorEntry.cc.o
+[ 94%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/common/CallbackTrackerEntry.cc.o
+[ 94%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/congestion_aware/main.cc.o
+[ 95%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/common/CallbackTrackerEntry.cc.o
+[ 94%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/common/ChunkIdGenerator.cc.o
+[ 95%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/common/CallbackTracker.cc.o
+[ 96%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/common/ChunkIdGenerator.cc.o
+[ 96%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/common/ChunkIdGeneratorEntry.cc.o
+[ 97%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/common/CmdLineParser.cc.o
+[ 98%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Unaware.dir/common/CommonNetworkApi.cc.o
+[ 99%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/common/CmdLineParser.cc.o
+[100%] Building CXX object AstraSim_Analytical/CMakeFiles/AstraSim_Analytical_Congestion_Aware.dir/common/CommonNetworkApi.cc.o
+[100%] Linking CXX executable ../bin/AstraSim_Analytical_Congestion_Aware
+[100%] Linking CXX executable ../bin/AstraSim_Analytical_Congestion_Unaware
+[100%] Built target AstraSim_Analytical_Congestion_Aware
+[100%] Built target AstraSim_Analytical_Congestion_Unaware
