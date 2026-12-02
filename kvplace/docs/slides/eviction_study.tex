@@ -22,7 +22,7 @@
 \setbeamercolor{subtitle}{fg=black!65}
 \setbeamercolor{itemize item}{fg=black}
 \setbeamercolor{enumerate item}{fg=black}
-\setbeamerfont{frametitle}{size=\LARGE,series=\bfseries}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
 \setbeamerfont{framesubtitle}{size=\normalsize}
 \setbeamerfont{title}{size=\huge,series=\bfseries}
 \setbeamerfont{subtitle}{size=\Large}
@@ -43,491 +43,552 @@
 \definecolor{ours}{HTML}{E4572E}
 \definecolor{oursb}{HTML}{F2AE98}
 \definecolor{oracle}{HTML}{2B2B2B}
+\definecolor{teal}{HTML}{2A9D8F}
 
 \newcommand{\gap}{\vspace{0.6em}}
+\newcommand{\means}[1]{\par\vspace{0.35em}\raggedright\textbf{What it means.} #1}
+\usetikzlibrary{arrows.meta,positioning}
 \newcolumntype{W}{>{\raggedleft\arraybackslash}p{1.7in}}
 
 \begin{document}
 
 \begin{frame}[plain]
   \vfill
-  {\usebeamerfont{title}KV cache in host memory for speculative decoding on GH200\par}
+  {\usebeamerfont{title}Keeping the KV cache in host memory during speculative decoding\par}
   \vspace{0.3in}
-  {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}Hardware measurements of offloading, and a simulation study of eviction\par}
+  {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}Measurements on a GH200, and a simulation of which KV to evict\par}
   \vfill
 \end{frame}
 
 \begin{frame}
-  \frametitle{GPU memory fills with KV cache, not weights}
-  \framesubtitle{When it is full, the server must choose which cached prefix to drop}
+  \frametitle{The problem: KV cache fills GPU memory}
+  \framesubtitle{One 16,000-token request stores 2.4 GB of it on the GPU}
   \begin{itemize}
-    \item The KV cache holds the attention keys and values of every token already processed: 2.4 GB per 16K-token sequence on Qwen3-8B.
-    \item Requests about the same document can reuse its KV (a hit). If it was evicted, the document is recomputed (a miss).
-    \item Our project targets the GH200, where host memory can hold evicted KV behind a fast link.
+    \item The \textbf{KV cache} is the model's saved work for every token it has already read. With it, the model does not re-read the prompt for each new token.
+    \item It grows with prompt length, and every request has its own. When GPU memory is full, requests wait, or cached work is thrown away (\textbf{evicted}) and recomputed.
+    \item A \textbf{GH200} is an NVIDIA server that joins GPU memory to a much larger CPU-side (\textbf{host}) memory with an unusually fast link.
   \end{itemize}
-  \vspace{0.5em}
+  \vspace{0.6em}
   \centering
-  \begin{tikzpicture}[x=0.42in,y=0.36in,font=\small]
-    \foreach \i in {0,...,7} {\fill[pub] (\i+0.04,1.25) rectangle (\i+0.96,1.95);}
-    \foreach \i in {8,9} {\fill[oursb] (\i+0.04,1.25) rectangle (\i+0.96,1.95);}
-    \foreach \i in {8,9} {\fill[oursb] (\i+0.04,0.25) rectangle (\i+0.96,0.95);}
-    \node[anchor=east] at (-0.1,1.6) {Request A};
-    \node[anchor=east] at (-0.1,0.6) {Request B};
-    \draw[black!60, line width=0.8pt] (0.04,0.6) -- (7.96,0.6);
-    \node[fill=white, inner sep=3pt] at (4,0.6) {reuses the same document blocks};
-    \node[anchor=west] at (10.2,1.6) {question + output, private to A};
-    \node[anchor=west] at (10.2,0.6) {question + output, private to B};
-    \node[anchor=south] at (4,2.0) {document blocks, shared};
+  \begin{tikzpicture}[font=\small, box/.style={draw=black!70, line width=0.8pt, minimum height=0.62in, align=center}]
+    \node[box, minimum width=2.3in, fill=oursb] (gpu) {GH200 GPU memory: 96 GB\\holds the KV cache today};
+    \node[box, minimum width=3.4in, fill=pubb, right=1.5in of gpu] (host) {GH200 host memory: 480 GB\\5 times larger, behind the link};
+    \draw[{Latex[length=7pt]}-{Latex[length=7pt]}, line width=1.2pt] (gpu) -- node[above]{link} (host);
   \end{tikzpicture}
 \end{frame}
 
-
 \begin{frame}
-  \frametitle{Two questions}
-  \framesubtitle{One request on real hardware, then many requests in a simulator}
-  \begin{enumerate}
-    \item \textbf{Part 1, hardware.} Can the verifier's KV cache live in host memory and be read during speculative verification at close to on-GPU speed? \gap
-    \item \textbf{Part 2, simulation.} When many requests share documents and the GPU pool is full, which blocks should be evicted?
-  \end{enumerate}
-  \gap\gap
-  Part 1 uses a single request at a time. Part 2 uses a serving simulator with stand-in timing. The two parts are not yet connected by a shared measurement.
-\end{frame}
+  \frametitle{Background: speculative decoding}
+  \framesubtitle{A small model drafts 16 tokens; the large model checks them all in one pass}
+  \centering
+  \begin{tikzpicture}[font=\small, box/.style={draw=black!70, line width=0.8pt, minimum height=0.7in, align=center}]
+    \node[box, minimum width=1.9in, fill=black!6] (d) {Small model\\drafts 16 tokens};
+    \node[box, minimum width=2.9in, fill=oursb, right=0.7in of d] (v) {Large model checks them\\in \textbf{one pass}, using its KV cache};
+    \node[box, minimum width=2.0in, fill=black!6, right=0.7in of v] (a) {Keeps the correct ones:\\1.7 to 2.5 per pass here};
+    \draw[-{Latex[length=7pt]}, line width=1.2pt] (d) -- (v);
+    \draw[-{Latex[length=7pt]}, line width=1.2pt] (v) -- (a);
+  \end{tikzpicture}
 
-\begin{frame}
-  \frametitle{Part 1 setup}
-  \framesubtitle{Qwen3-8B verified against a DFlash drafter, one request at a time}
+  \vspace{0.8em}
+  \raggedright
   \begin{itemize}
-    \item Verifier Qwen3-8B (36 layers), drafter Qwen3-8B-DFlash with 16-token blocks, batch size 1
-    \item SPEED-Bench prompts at 8K, 16K and 32K tokens of context; 3 to 6 prompts per setting
-    \item \textbf{All on GPU:} every layer's KV stays in GPU memory.
-    \item \textbf{Copy pipeline:} $R$ of 36 layers stay on the GPU; the rest are fetched from host memory one layer ahead.
-    \item \textbf{Zero-copy:} GPU kernels read KV in place from mapped host memory.
-    \item Machines: L40S over PCIe (13.5 GB/s measured), GH200 (350 GB/s measured), A40 for follow-up checks
+    \item \textbf{Ordinary decoding:} one pass of the large model per output token.
+    \item \textbf{Speculative decoding:} one longer pass yields about 2 tokens on our long prompts.
+    \item We report \textbf{milliseconds per output token}; lower is better.
   \end{itemize}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Cost of offloading: PCIe against GH200}
-  \framesubtitle{Moving all KV to host costs speculative decoding 3\% at 16K on GH200 (13\% at 8K), against 2$\times$ on the L40S}
+  \frametitle{Idea: keep the large model's KV cache in host memory}
+  \framesubtitle{Hypothesis: a checking pass is long enough to fetch the KV in the background}
+  \begin{itemize}
+    \item A checking pass does 16 tokens of GPU work at once. While one layer computes, the next layer's KV can be fetched.
+    \item This needs a fast link. A GH200 moves about 340 GB/s between host and GPU memory. An ordinary GPU server, where the GPU sits behind a PCIe link, moves 13.5 GB/s. Both are our measurements.
+  \end{itemize}
+  \gap
+  Two ways to use KV kept in host memory, compared later:
+  \begin{itemize}
+    \item \textbf{Host, copy:} copy each layer's KV to the GPU just before the layer runs.
+    \item \textbf{Host, read in place:} the GPU reads the KV directly from host memory, with no copy.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Four claims}
+  \framesubtitle{Claims 1 to 3 are measured on hardware, one request at a time. Claim 4 is from a simulator.}
+  \begin{enumerate}
+    \item On a GH200, speculative decoding with \textbf{all} of its KV in host memory is 3 to 13\% slower than with all of it on the GPU. Behind a PCIe link it is 1.5 to 2 times slower.
+    \item That takes over 90\% of a request's stored KV out of GPU memory: 2.4 GB becomes 0.16 GB. Peak GPU memory has not fallen yet.
+    \item On GH200 what remains is software, not link speed: ordinary decoding waits on the CPU, and about a third of each checking pass is avoidable GPU work (fixes measured on an A40).
+    \item When KV must still be evicted across requests, a rule that protects KV shared between requests raises GPU cache hits by 5 to 9 percentage points over the default. Once host memory holds all evicted KV behind a fast link, the rule makes no difference.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Part 1: how we measured}
+  \framesubtitle{One request at a time, on three machines}
+  \begin{itemize}
+    \item Large model Qwen3-8B (36 layers); small model Qwen3-8B-DFlash, drafting 16 tokens
+    \item Long prompts from SPEED-Bench: 8,000, 16,000 and 32,000 tokens; 256 output tokens
+    \item 6 prompts per setting for the main comparison, 3 or 4 for follow-ups, 1 for the two profiles
+    \item Three placements of the large model's KV: \textbf{all on GPU}; \textbf{host, copy}; \textbf{host, read in place}
+    \item Machines: L40S (PCIe link), GH200, and an A40 (PCIe) for testing software fixes
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Claim 1: on GH200, host KV costs 3 to 13\%}
+  \framesubtitle{Speculative decoding: 3\% slower at 16,000 tokens, 13\% at 8,000. Behind PCIe: 2 times and 1.5 times slower.}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-      scale only axis, width=4.6in, height=2.45in,
-      xmin=-1.5, xmax=37.5, ymin=0, ymax=190,
-      xtick={0,9,18,27,36}, ytick={0,50,100,150},
-      xlabel={Layers of KV kept on the GPU (of 36)},
+      ybar=2pt, bar width=0.3in,
+      scale only axis, width=7.6in, height=1.65in,
+      ymin=0, ymax=115, ytick={0,25,...,100},
+      ylabel={ms per output token},
+      symbolic x coords={a,b,c,d}, xtick=data,
+      xticklabels={{PCIe (L40S)\\8,000 tokens}, {PCIe (L40S)\\16,000 tokens}, {GH200\\8,000 tokens}, {GH200\\16,000 tokens}},
+      xticklabel style={align=center},
+      enlarge x limits=0.17,
+      axis x line*=bottom, axis y line*=left,
+      ymajorgrids, grid style={black!12},
+      tick label style={font=\small}, label style={font=\small},
+      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=3, /tikz/every even column/.append style={column sep=0.2in}, /tikz/every odd column/.append style={column sep=0.05in}},
+      area legend,
+      nodes near coords, nodes near coords style={font=\footnotesize, black, /pgf/number format/fixed, /pgf/number format/precision=0},
+    ]
+      \addplot[fill=base, draw=none] coordinates {(a,35.9) (b,34.7) (c,40.0) (d,39.7)};
+      \addplot[fill=pub, draw=none] coordinates {(a,28.6) (b,49.1) (c,23.2) (d,30.4)};
+      \addplot[fill=ours, draw=none] coordinates {(a,42.9) (b,97.8) (c,26.1) (d,31.4)};
+      \legend{{Ordinary, all KV on GPU}, {Speculative, all KV on GPU}, {Speculative, host, copy}}
+    \end{axis}
+  \end{tikzpicture}
+  \means{On GH200, speculative decoding from host memory (orange) beats ordinary decoding on the GPU (grey) on 6 of 6 prompts, in one run. Ordinary decoding is no faster on GH200; we attribute that to the CPU (Claim 3).}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Claim 1, continued: any amount of host KV works}
+  \framesubtitle{Speculative decoding stays at 30 to 31 ms per token. With all KV in host, ordinary decoding is 53\% slower in this run and 30 to 72\% across three runs.}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      scale only axis, width=5.6in, height=1.95in,
+      xmin=0, xmax=2.55, ymin=0, ymax=72,
+      xtick={0,0.5,...,2.5}, ytick={0,20,40,60},
+      xlabel={KV kept on the GPU (GB), 16,000-token prompts, mean of 6; the rest is in host memory},
       ylabel={ms per output token},
       axis x line*=bottom, axis y line*=left,
       ymajorgrids, grid style={black!12},
       tick label style={font=\small}, label style={font=\small},
-      legend style={at={(1.04,0.5)}, anchor=west, draw=none, font=\small, legend cell align=left},
       every axis plot/.append style={line width=1.6pt, mark size=3pt},
+      clip=false,
     ]
-      \addplot[color=pub, dashed, mark=o, mark options={solid}] coordinates {(0,179.3) (9,135.7) (18,99.5) (27,63.3) (32,43.2) (36,34.7)};
-      \addplot[color=ours, dashed, mark=o, mark options={solid}] coordinates {(0,97.8) (9,84.9) (18,72.0) (27,59.1) (32,52.0) (36,49.1)};
-      \addplot[color=pub, mark=*] coordinates {(0,60.6) (9,44.5) (18,42.9) (27,41.3) (32,39.7) (36,39.7)};
-      \addplot[color=ours, mark=*] coordinates {(0,31.4) (9,30.9) (18,30.7) (27,30.4) (32,30.4) (36,30.4)};
-      \legend{{L40S, ordinary}, {L40S, speculative}, {GH200, ordinary}, {GH200, speculative}}
+      \addplot[color=base, mark=*] coordinates {(0.16,60.6) (0.75,44.5) (1.34,42.9) (1.93,41.3) (2.26,39.7) (2.42,39.7)};
+      \addplot[color=ours, mark=*] coordinates {(0.16,31.4) (0.75,30.9) (1.34,30.7) (1.93,30.4) (2.26,30.4) (2.42,30.4)};
+      \node[anchor=west, font=\small] at (axis cs:2.47,39.7) {Ordinary};
+      \node[anchor=west, font=\small, ours] at (axis cs:2.47,30.4) {\textbf{Speculative}};
+      \node[anchor=south west, font=\small] at (axis cs:0.19,60.6) {60.6 in this run; 51.5 and 68.1 in two others};
+      \node[anchor=north west, font=\small] at (axis cs:0.19,29.6) {31.4};
+      \node[anchor=west, font=\small, black!65] at (axis cs:0.06,10) {$\uparrow$ all in host};
+      \node[anchor=east, font=\small, black!65] at (axis cs:2.5,10) {all on GPU $\uparrow$};
     \end{axis}
   \end{tikzpicture}
-
-  \raggedright
-  \vspace{0.3em}16K context, copy pipeline, mean of 6 prompts. Ordinary decoding on GH200 pays 53\% here, and 30\% to 71\% in other runs.
+  \means{The long checking pass gives the fetch time to finish. Ordinary decoding has no long pass to hide the fetch, and its cost varies too much between runs to quote one number.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Ordinary decoding is CPU-bound}
-  \framesubtitle{10 ms of GPU work inside a 48 ms step on GH200; speculative verification is 70\% GPU}
+  \frametitle{Claim 2: the request's KV leaves the GPU}
+  \framesubtitle{KV held on the GPU falls from 2.4 GB to 0.16 GB with copying, or 0.02 GB when read in place}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-      ybar=7pt, bar width=0.3in,
-      scale only axis, width=7.6in, height=2.0in,
-      ymin=0, ymax=90, ytick={0,20,...,80},
-      ylabel={ms per step},
-      symbolic x coords={a,b,c,d,e,f}, xtick=data,
-      xticklabels={{Ordinary\\all on GPU}, {Ordinary\\copy}, {Ordinary\\zero-copy}, {Speculative\\all on GPU}, {Speculative\\copy}, {Speculative\\zero-copy}},
+      xbar, bar shift=0pt, bar width=0.3in,
+      scale only axis, width=5.2in, height=1.5in,
+      xmin=0, xmax=2.9, xtick={0,0.5,...,2.5},
+      xlabel={KV held in GPU memory per request (GB), 16,000-token prompt},
+      ytick={1,2,3},
+      yticklabels={{Host, read in place}, {Host, copy}, {All on GPU}},
+      ymin=0.4, ymax=3.6,
+      axis x line*=bottom, axis y line*=left,
+      y axis line style={draw=none}, ytick style={draw=none},
+      tick label style={font=\small}, label style={font=\small},
+    ]
+      \addplot[fill=base, draw=none] coordinates {(2.42,3)};
+      \addplot[fill=ours, draw=none] coordinates {(0.16,2) (0.02,1)};
+      \node[anchor=west, font=\small] at (axis cs:2.42,3) {2.4 GB};
+      \node[anchor=west, font=\small] at (axis cs:0.16,2) {0.16 GB};
+      \node[anchor=west, font=\small] at (axis cs:0.02,1) {0.02 GB};
+    \end{axis}
+  \end{tikzpicture}
+  \means{Stored KV shrinks 15-fold. But peak GPU memory, which includes working memory, did not fall against the unmodified code (27.4 against 27.2 GB), so we cannot yet claim 15 times more requests fit.}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Claim 3: ordinary decoding waits on software}
+  \framesubtitle{On GH200 the GPU works for 10 of 48 ms in an ordinary pass, and 45 of 64 ms in a checking pass}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar, bar shift=0pt,
+      scale only axis, width=7.6in, height=1.7in,
+      ymin=0, ymax=95, ytick={0,20,...,80},
+      ylabel={ms per pass (one prompt)},
+      xmin=0.4, xmax=6.6, xtick={1,...,6},
+      xticklabels={{Ordinary\\all on GPU}, {Ordinary\\host, copy}, {Ordinary\\host, in place}, {Speculative\\all on GPU}, {Speculative\\host, copy}, {Speculative\\host, in place}},
       xticklabel style={align=center},
-      enlarge x limits=0.11,
       axis x line*=bottom, axis y line*=left,
       ymajorgrids, grid style={black!12},
       tick label style={font=\small}, label style={font=\small},
-      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=2, /tikz/every even column/.append style={column sep=0.1in}},
+      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=2, /tikz/every even column/.append style={column sep=0.2in}, /tikz/every odd column/.append style={column sep=0.05in}},
       area legend,
-      nodes near coords, nodes near coords style={font=\footnotesize, black},
     ]
-      \addplot[fill=base, draw=none] coordinates {(a,48) (b,81) (c,50) (d,64) (e,72) (f,67)};
-      \addplot[fill=ours, draw=none] coordinates {(a,10.2) (b,9.1) (c,14.8) (d,45.0) (e,39.4) (f,56.4)};
-      \legend{Wall-clock step, GPU kernel time}
+      \addplot[fill=black!14, draw=none, bar width=0.62in] coordinates {(1,48) (2,81) (3,50) (4,64) (5,72) (6,67)};
+      \addplot[fill=ours, draw=none, bar width=0.34in] coordinates {(1,10) (2,9) (3,15) (4,45) (5,39) (6,56)};
+      \legend{{Whole pass (wall clock)}, {GPU working time (profiled run, same prompt)}}
+      \node[font=\footnotesize, anchor=south] at (axis cs:1,48) {48}; \node[font=\footnotesize, anchor=south] at (axis cs:2,81) {81};
+      \node[font=\footnotesize, anchor=south] at (axis cs:3,50) {50}; \node[font=\footnotesize, anchor=south] at (axis cs:4,64) {64};
+      \node[font=\footnotesize, anchor=south] at (axis cs:5,72) {72}; \node[font=\footnotesize, anchor=south] at (axis cs:6,67) {67};
+      \node[font=\footnotesize, anchor=south] at (axis cs:1,10) {10}; \node[font=\footnotesize, anchor=south] at (axis cs:2,9) {9};
+      \node[font=\footnotesize, anchor=south] at (axis cs:3,15) {15}; \node[font=\footnotesize, anchor=south, white] at (axis cs:4,33) {45};
+      \node[font=\footnotesize, anchor=south, white] at (axis cs:5,27) {39}; \node[font=\footnotesize, anchor=south, white] at (axis cs:6,44) {56};
     \end{axis}
   \end{tikzpicture}
-
-  \raggedright
-  \vspace{0.3em}16K context, one prompt, 9 to 14 steps; copy and zero-copy have all KV in host memory. Host reads hide behind Python overhead as well as behind GPU compute.
+  \means{Per pass, not per token (1.4 tokens per checking pass here). Ordinary decoding is limited by the CPU; checking is mostly GPU work. Copying adds 33 ms to an ordinary pass though the copies take 6.5 ms.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Zero-copy against the copy pipeline}
-  \framesubtitle{Zero-copy is faster for ordinary decoding at every context, and slower for speculative verification at 16K and 32K}
+  \frametitle{Claim 3: reading in place is limited by the code}
+  \framesubtitle{Ordinary: a steady 39 to 45 ms. Speculative: 9\% faster than copying at 8,000 tokens, 9\% and 41\% slower at 16,000 and 32,000.}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-      ybar=7pt, bar width=0.3in,
-      scale only axis, width=7.6in, height=1.85in,
-      ymin=0, ymax=130, ytick={0,40,80,120},
-      ylabel={ms per step},
-      symbolic x coords={a,b,c,d,e,f}, xtick=data,
-      xticklabels={{Ordinary\\8K}, {Ordinary\\16K}, {Ordinary\\32K}, {Speculative\\8K}, {Speculative\\16K}, {Speculative\\32K}},
+      ybar=2pt, bar width=0.24in,
+      scale only axis, width=7.6in, height=1.5in,
+      ymin=0, ymax=85, ytick={0,20,...,80},
+      ylabel={ms per output token}, ylabel style={font=\footnotesize},
+      symbolic x coords={a,b,c,d,e,f}, xtick={a,b,c,d,e,f},
+      xticklabels={{Ordinary\\8,000}, {Ordinary\\16,000}, {Ordinary\\32,000}, {Speculative\\8,000}, {Speculative\\16,000}, {Speculative\\32,000}},
       xticklabel style={align=center},
-      enlarge x limits=0.11,
+      enlarge x limits=0.1,
       axis x line*=bottom, axis y line*=left,
       ymajorgrids, grid style={black!12},
       tick label style={font=\small}, label style={font=\small},
-      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=2, /tikz/every even column/.append style={column sep=0.1in}},
+      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=3, /tikz/every even column/.append style={column sep=0.2in}, /tikz/every odd column/.append style={column sep=0.05in}},
       area legend,
-      nodes near coords, nodes near coords style={font=\footnotesize, black},
+      nodes near coords, nodes near coords style={font=\footnotesize, black, /pgf/number format/fixed, /pgf/number format/precision=0},
     ]
-      \addplot[fill=pub, draw=none] coordinates {(a,70.3) (b,68.1) (c,70.6) (d,60.3) (e,62.5) (f,79.3)};
-      \addplot[fill=ours, draw=none] coordinates {(a,43.8) (b,45.0) (c,39.0) (d,55.2) (e,67.8) (f,112)};
-      \legend{Copy pipeline, Zero-copy}
+      \addplot[fill=base, draw=none] coordinates {(a,40.0) (b,39.7) (d,26.5) (e,29.6)};
+      \addplot[fill=pub, draw=none] coordinates {(a,70.3) (b,68.1) (c,70.6) (d,31.5) (e,33.4) (f,45.9)};
+      \addplot[fill=ours, draw=none] coordinates {(a,43.8) (b,45.0) (c,39.0) (d,28.8) (e,36.3) (f,64.9)};
+      \node[font=\footnotesize, black!60, anchor=south] at (axis cs:c,0) [xshift=-0.26in] {n/a};
+      \node[font=\footnotesize, black!60, anchor=south] at (axis cs:f,0) [xshift=-0.26in] {n/a};
+      \legend{{All on GPU (earlier run)}, {Host, copy}, {Host, read in place}}
     \end{axis}
   \end{tikzpicture}
-
-  \raggedright
-  \vspace{0.3em}GH200, all KV in host memory, 4 prompts (3 at 32K). Kernels read host memory at 332 GB/s, 95\% of the copy engine. Zero-copy prefill is slower: 1.9 s to first token against 0.6 s at 16K.
+  \means{In-place reads reach 332 GB/s, so raw link speed is not the limit: the attention code reads the same KV several times (first token 2 to 4.6 times slower). Grey is an earlier run with none at 32,000; runs differ by up to 4 ms, so compare blue with orange.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Which KV to keep on the GPU for one request}
-  \framesubtitle{For speculative decoding, a window of recent tokens is as fast as keeping half the layers, at a third of the memory}
-  \centering
-  \small
-  \begin{tabular}{@{}p{3.5in}rrr@{}}
-    \toprule
-    Kept on the GPU & GPU KV (MB) & Ordinary step (ms) & Speculative step (ms) \\
-    \midrule
-    Nothing but a 64-token tail & 155 & 68.1 & 62.5 \\
-    Last 2,048 tokens of every layer & 448 & 62.6 & 56.1 \\
-    Last 8,192 tokens of every layer & 1,354 & 62.0 & 57.9 \\
-    First 18 layers & 1,352 & \textbf{47.1} & 59.2 \\
-    Last 18 layers & 1,352 & 61.6 & 57.8 \\
-    Everything & 2,400 & 39.7 & 55.3 \\
-    \bottomrule
-  \end{tabular}
-
-  \gap
-  \normalsize\raggedright
-  GH200, 16K, copy pipeline, 4 prompts. Rows come from three runs, and the same configuration differs by 3 to 5 ms between runs, so speculative gaps under 5 ms are not resolved.
-\end{frame}
-
-\begin{frame}
-  \frametitle{Removing wasted GPU time}
-  \framesubtitle{On an A40, a folded attention call and a preallocated cache cut the verify step from 124 to 84 ms}
+  \frametitle{Claim 3: a third of the checking pass is avoidable}
+  \framesubtitle{Two fixes cut the pass from 124 to 84 ms on an A40. Not yet measured on GH200.}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-      xbar, bar shift=0pt, bar width=0.2in,
-      scale only axis, width=4.6in, height=1.75in,
-      xmin=0, xmax=260, xtick={0,50,...,250},
-      xlabel={GPU time per verify step (ms), 16K context, all KV on GPU},
-      ytick={1,...,5},
+      xbar, bar shift=0pt, bar width=0.24in,
+      scale only axis, width=4.6in, height=1.6in,
+      xmin=0, xmax=150, xtick={0,25,...,125},
+      xlabel={GPU working time per checking pass (ms); one 16,000-token prompt, all on GPU},
+      ytick={1,...,4},
       yticklabels={
-        {Grouped-query flag with a mask},
-        {Stock attention},
-        {Stock + preallocated cache},
-        {Folded attention},
-        {Folded + preallocated cache}},
-      ymin=0.4, ymax=5.6,
+        {Unmodified library code},
+        {Reserve the cache once},
+        {Stop duplicating the KV},
+        {Both fixes}},
+      y dir=reverse,
+      ymin=0.4, ymax=4.6,
       axis x line*=bottom, axis y line*=left,
       y axis line style={draw=none}, ytick style={draw=none},
       tick label style={font=\small}, label style={font=\small},
       nodes near coords, nodes near coords style={font=\small, black, anchor=west},
     ]
-      \addplot[fill=base, draw=none] coordinates {(233,1) (124,2) (114,3)};
-      \addplot[fill=ours, draw=none] coordinates {(94,4) (84,5)};
+      \addplot[fill=base, draw=none] coordinates {(124,1)};
+      \addplot[fill=pub, draw=none] coordinates {(114,2) (94,3)};
+      \addplot[fill=ours, draw=none] coordinates {(84,4)};
     \end{axis}
   \end{tikzpicture}
-
-  \raggedright
-  \vspace{0.3em}Stock attention copies the KV 4$\times$ for grouped-query heads and regrows the cache every step; on GH200 these were 19 of 45 GPU ms. A host-read kernel and CUDA graphs were also built and run on the A40. None of this has been timed on GH200.
+  \means{The unmodified code makes a 4-times-larger copy of the KV and regrows the cache on every pass. Removing this shortens the pass that hides the fetch, so Claim 1 must be re-measured with the fixes in place.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Part 1: limits}
-  \framesubtitle{One request at a time, on a CPU-bound software stack}
+  \frametitle{Part 1: what it shows, and what it does not}
+  \framesubtitle{Host KV works for one request at a time, with heavy software overhead}
+  \textbf{Shows}
   \begin{itemize}
-    \item \textbf{Batch size 1.} No serving benchmark; capacity gains are inferred from per-request memory.
-    \item \textbf{CPU-bound step.} A GPU-bound engine would expose host reads that are hidden here.
-    \item \textbf{Baseline.} On GH200 the stock all-on-GPU cache is 13 ms per ordinary step slower than the preallocated one, so comparisons use the preallocated cache.
-    \item \textbf{Few prompts.} 3 to 6 per setting, one for the profile; ordinary full-offload steps ranged from 46 to 70 ms across runs.
-    \item \textbf{Cost model.} Mean error 1.3\% on the L40S. On held-out GH200 runs: 44\%, 21\% with a corrected reference, 12\% with an added CPU term.
-    \item \textbf{Fixes untested on GH200:} folded attention, host-read kernel, CUDA graphs.
+    \item On GH200, speculative decoding loses 3 to 13\% with all KV in host memory, on every one of 6 prompts, within one run.
+    \item On GH200, link speed is not what limits either mode.
+  \end{itemize}
+  \vspace{0.3em}
+  \textbf{Does not show}
+  \begin{itemize}
+    \item \textbf{Many requests at once.} Peak memory and throughput gains are unmeasured.
+    \item \textbf{A faster engine.} Less software overhead leaves less time to hide the fetch.
+    \item \textbf{Repeatability.} 1 to 6 prompts per setting. Between runs, the same setup moved by up to 4 ms for speculative decoding, more than the 1 ms effect at 16,000 tokens, and 24 ms for ordinary.
+    \item \textbf{Identical ordinary outputs.} They differ from the unmodified code on 3 to 4 of 6 prompts, even all on GPU. Speculative outputs all match.
   \end{itemize}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Part 2: eviction across requests}
-  \framesubtitle{Which blocks should a vLLM-style pool evict when many requests share documents?}
-  \begin{enumerate}
-    \item Does any published eviction rule beat the vLLM default on this workload? \gap
-    \item Does telling shared document blocks from private blocks help further? \gap
-    \item Does the choice still matter once a fast host tier holds the evicted KV?
-  \end{enumerate}
-  \gap\gap
-  \textbf{GPU hit ratio}, the main metric: the share of prompt tokens whose KV is already on the GPU when the request is admitted.
-\end{frame}
-
-\begin{frame}
-  \frametitle{How existing systems choose a victim}
-  \framesubtitle{Most rank by recency, frequency or recompute cost; two treat shared prefixes differently}
-  \small
-  \begin{tabular}{@{}p{2.5in}p{6.0in}@{}}
-    \toprule
-    System & Victim rule \\
-    \midrule
-    vLLM prefix caching & Least recently freed block; a request's last blocks go first \\
-    SGLang RadixAttention & Least recently used leaf with no lock \\
-    Pensieve & Lowest recompute cost over idle time; leading chunks first \\
-    RAGCache & Clock + frequency $\times$ cost / size (GreedyDual) \\
-    Marconi & Recency + $\alpha$ $\times$ compute saved per byte \\
-    KVCache in the wild & Fitted reuse probability at the current idle time \\
-    Penelope & LRU picks a history, then evicts after the shared prefix \\
-    KVFlow & Farthest next use in the agent graph; varying suffixes first \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-\begin{frame}
-  \frametitle{What this study tests}
-  \framesubtitle{A rule for chained-hash pools that separates shared from private blocks}
-  \begin{itemize}
-    \item \textbf{Shared against private blocks.} Evict blocks with no evidence of sharing first. \gap
-    \item \textbf{Interior evictions.} In a chained-hash pool a hole strands every later block. We compare a cost-over-idle rule with and without them. \gap
-    \item \textbf{Host copies.} Prefer victims that already have a copy in host memory. \gap
-    \item \textbf{Not varied:} speculative decoding (DFlash) is on in every run, so its effect is not isolated.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{Part 2 setup}
-  \framesubtitle{The simulator ranks eviction policies. It does not give GH200 latencies.}
-  \begin{itemize}
-    \item Upstream LLMServingSim, unmodified. Its pool follows vLLM: 16-token blocks, each hashed with its prefix (chained hashes).
-    \item 24 documents of 1,024, 2,048 or 3,072 tokens; Zipf popularity (skew 0.9); 4 requests per second
-    \item Request = document + 32-token question + 48 to 96 output tokens. Question and output blocks are never reused.
-    \item GPU pool of 640 blocks, 21\% of the KV of all documents
-    \item 5 evaluation seeds of 600 requests; the new rule was tuned on 3 other seeds
-    \item Times use a stand-in profile (Llama-3.1-8B on RTXPRO6000)
-  \end{itemize}
-\end{frame}
-
-\begin{frame}
-  \frametitle{The sharing-aware rule}
-  \framesubtitle{Evict blocks with no evidence of sharing first}
-  Among blocks that no request holds, evict in this order:
-  \begin{enumerate}
-    \item Blocks not known to be shared: private suffix blocks first, then the least recently freed
-    \item Known shared blocks of the least-requested documents
-    \item Among equally requested documents, the deepest block in its prefix
-  \end{enumerate}
-  \gap
-  A block is \textbf{known to be shared} if a later request reused it, or if its document has been requested at least twice and the block is no deeper than the deepest block a request reused. A \textbf{private suffix} block lies past that depth.
-\end{frame}
-
-\begin{frame}
-  \frametitle{How the rule was found}
-  \framesubtitle{An LLM-driven search on 3 development seeds, scored by mean time to first token (TTFT)}
+  \frametitle{From one request to many}
+  \framesubtitle{Part 1 moved one request's KV off the GPU. Part 2 asks what to keep on the GPU when requests share documents.}
   \centering
-  \small
-  \begin{tabular}{@{}p{6.4in}W@{}}
-    \toprule
-    Change kept & Mean TTFT (ms) \\
-    \midrule
-    Start: LRU over free cached blocks & 136.5 \\
-    Evict never-reused blocks before reused ones & 131.4 \\
-    Order the reused group by document frequency, deepest first & 129.3 \\
-    Evict known private suffix blocks before once-seen documents & 128.7 \\
-    Classify shared and private blocks from document history & 126.1 \\
-    \midrule
-    Offline oracle on the same seeds & 108.9 \\
-    \bottomrule
-  \end{tabular}
+  \begin{tikzpicture}[x=0.42in,y=0.36in,font=\small]
+    \foreach \i in {0,...,7} {\fill[pub] (\i+0.04,1.25) rectangle (\i+0.96,1.95);}
+    \foreach \i in {0,...,7} {\draw[pub, line width=1pt, dashed] (\i+0.06,0.27) rectangle (\i+0.94,0.93);}
+    \foreach \i in {8,9} {\fill[oursb] (\i+0.04,1.25) rectangle (\i+0.96,1.95);}
+    \foreach \i in {8,9} {\fill[oursb] (\i+0.04,0.25) rectangle (\i+0.96,0.95);}
+    \node[anchor=east] at (-0.1,1.6) {Request A};
+    \node[anchor=east] at (-0.1,0.6) {Request B};
+    \node[anchor=west] at (10.2,1.6) {A's question and answer};
+    \node[anchor=west] at (10.2,0.6) {B's question and answer};
+    \node[anchor=south] at (4,2.0) {KV of the document, computed once};
+    \node[anchor=north] at (4,0.2) {reused by B if still on the GPU: a \textbf{hit}};
+  \end{tikzpicture}
 
-  \gap
-  \normalsize\raggedright
-  Eight other changes were tried and not kept. All results that follow use 5 different seeds.
+  \vspace{0.2em}
+  \raggedright
+  \begin{itemize}
+    \item Each square is a \textbf{KV block}: the KV of 16 tokens. A block is reusable only if all the blocks before it (its \textbf{prefix}) are still there.
+    \item Part 2 is a simulation with shorter documents and stand-in timing. Host memory there holds only idle documents, copied back once when requested; Part 1's reading on every pass is not modelled.
+    \item It borrows one number from Part 1: the link speed, about 340 GB/s.
+  \end{itemize}
 \end{frame}
 
 \begin{frame}
-  \frametitle{GPU hit ratio at 640 blocks}
-  \framesubtitle{45.1\%, against 42.6\% for LFU and 36.6\% for the vLLM default; ahead on all 5 seeds}
+  \frametitle{Part 2 questions}
+  \framesubtitle{When the GPU's KV pool is full, which blocks should be evicted? (Claim 4)}
+  \begin{itemize}
+    \item[\textbf{A.}] Does any published eviction rule beat the default of vLLM, a widely used serving engine (the software that runs the model for many users)? \gap
+    \item[\textbf{B.}] Does it help to know which blocks are shared between requests? \gap
+    \item[\textbf{C.}] Does the rule still matter once a \textbf{host tier}, host memory used as a second cache level, holds the evicted KV?
+  \end{itemize}
+  \gap
+  \textbf{GPU hit ratio}, the main measure: of all prompt tokens, the share whose KV is already on the GPU when the request starts. Higher is better; differences are in percentage points.
+\end{frame}
+
+\begin{frame}
+  \frametitle{What existing systems evict first}
+  \framesubtitle{Most use recency, frequency or recompute cost. Two protect shared prefixes; we did not re-implement those two.}
+  \small
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3in}>{\raggedright\arraybackslash}p{5.3in}p{0.9in}@{}}
+    \toprule
+    System & Evicts first & Tested \\
+    \midrule
+    vLLM (the default) & The block freed longest ago & yes \\
+    LFU, a classic rule & The least-requested document & yes \\
+    S3-FIFO & Blocks that were only ever used once & yes \\
+    RAGCache & Low request count $\times$ recompute cost per byte & yes \\
+    Pensieve & Cheapest to recompute and longest idle, at the end of a prefix & yes \\
+    Pensieve, unrestricted & The same, but from anywhere in a prefix & yes \\
+    KVCache in the wild & Lowest predicted chance of reuse & yes \\
+    SGLang, Marconi & Recency, or recency plus compute saved & no \\
+    Penelope, KVFlow & Private or varying ends, keeping the shared prefix & no \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Part 2: how we simulated}
+  \framesubtitle{The simulator ranks eviction rules. It does not predict GH200 latency.}
+  \begin{itemize}
+    \item LLMServingSim, an open-source serving simulator, with vLLM's block pool. Eviction rules are plugged in at run time.
+    \item 24 documents of 1,024 to 3,072 tokens. A few are requested far more often than the rest.
+    \item Each request: one document, a 32-token question, 48 to 96 output tokens; 4 requests per second
+    \item The GPU pool holds 640 blocks: 21\% of the KV of all documents
+    \item 5 random test workloads of 600 requests each
+    \item Speculative decoding is on in every run, with more tokens accepted per pass than we measured in Part 1; its effect is not isolated.
+    \item Our rule was tuned by an automated search on 3 other workloads; the search cut mean time to first token there from 136.5 to 126.1 ms.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Our rule: evict what no one will share}
+  \framesubtitle{Order of eviction among blocks that no running request is using}
+  \begin{enumerate}
+    \item \textbf{Blocks with no sign of sharing:} questions, answers, and documents seen only once \gap
+    \item \textbf{Shared blocks of the least-requested documents} \gap
+    \item \textbf{Within a document, the end before the beginning}, because a block is useless without the blocks before it
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Claim 4: protecting shared blocks gives the most hits}
+  \framesubtitle{45.1\%, against 42.6\% for the next best rule and 36.6\% for the vLLM default}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
       xbar, bar shift=0pt, bar width=0.17in,
-      scale only axis, width=4.5in, height=2.75in,
-      xmin=0, xmax=64, xtick={0,10,...,60},
-      xlabel={GPU hit ratio (\%); lines span the 5 seeds},
+      scale only axis, width=4.3in, height=2.15in,
+      xmin=0, xmax=60, xtick={0,10,...,50},
+      xlabel={GPU hit ratio (\%), mean of 5 workloads},
       ytick={1,...,9},
       yticklabels={
-        {Cost / idle, any block (RandomCompute style)},
-        {Reuse probability (KVCache in the wild)},
-        {Cost / idle, tail only (Pensieve style)},
+        {Pensieve, unrestricted},
+        {Predicted reuse (KVCache in the wild)},
+        {Cheapest to recompute (Pensieve)},
         {vLLM default},
-        {One-hit demotion (S3-FIFO style)},
-        {GreedyDual frequency (RAGCache style)},
-        {LFU by document},
-        {Sharing-aware (this work)},
-        {Offline oracle}},
+        {Used only once (S3-FIFO)},
+        {Count $\times$ cost (RAGCache)},
+        {Least-requested document (LFU)},
+        {Protect shared blocks (ours)},
+        {Perfect foresight (knows future requests)}},
       ymin=0.4, ymax=9.6,
       axis x line*=bottom, axis y line*=left,
       y axis line style={draw=none}, ytick style={draw=none},
       tick label style={font=\small}, label style={font=\small},
-      error bars/x dir=both, error bars/x explicit,
-      error bars/error bar style={black, line width=1pt},
-      error bars/error mark options={black, line width=1pt, mark size=3pt, rotate=90},
+      nodes near coords, nodes near coords style={font=\small, black, anchor=west, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=1},
     ]
-      \addplot[fill=base, draw=none] coordinates {(36.6,4) -= (5.3,0) += (5.1,0)};
-      \addplot[fill=pub, draw=none] coordinates {
-        (31.1,1) -= (3.6,0) += (2.9,0) (31.2,2) -= (4.0,0) += (2.8,0) (36.3,3) -= (5.0,0) += (5.7,0)
-        (40.6,5) -= (5.7,0) += (4.4,0) (41.0,6) -= (5.5,0) += (5.8,0) (42.6,7) -= (5.2,0) += (5.4,0)};
-      \addplot[fill=ours, draw=none] coordinates {(45.1,8) -= (4.7,0) += (5.8,0)};
-      \addplot[fill=oracle, draw=none] coordinates {(51.8,9) -= (4.4,0) += (5.9,0)};
-      \node[anchor=west, font=\small] at (axis cs:34.0,1) {31.1};
-      \node[anchor=west, font=\small] at (axis cs:34.0,2) {31.2};
-      \node[anchor=west, font=\small] at (axis cs:42.0,3) {36.3};
-      \node[anchor=west, font=\small] at (axis cs:41.7,4) {36.6};
-      \node[anchor=west, font=\small] at (axis cs:45.0,5) {40.6};
-      \node[anchor=west, font=\small] at (axis cs:46.8,6) {41.0};
-      \node[anchor=west, font=\small] at (axis cs:48.0,7) {42.6};
-      \node[anchor=west, font=\small] at (axis cs:50.9,8) {\textbf{45.1}};
-      \node[anchor=west, font=\small] at (axis cs:57.7,9) {51.8};
+      \addplot[fill=base, draw=none] coordinates {(36.6,4)};
+      \addplot[fill=pub, draw=none] coordinates {(31.1,1) (31.2,2) (36.3,3) (40.6,5) (41.0,6) (42.6,7)};
+      \addplot[fill=ours, draw=none] coordinates {(45.1,8)};
+      \addplot[fill=oracle, draw=none] coordinates {(51.8,9)};
     \end{axis}
   \end{tikzpicture}
+  \means{Three re-implemented published rules beat the default (question A). Our rule adds 2.4 points over the best of them (question B). Evicting from the middle of a prefix is worst. This is one pool size; the next slides vary it.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{GPU hit ratio against pool size}
-  \framesubtitle{Highest online policy at every size; the runner-up changes with pool size}
+  \frametitle{Claim 4: the lead holds as the GPU pool grows}
+  \framesubtitle{Best or tied-best of the rules that do not see the future, at all four pool sizes}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-      scale only axis, width=4.9in, height=2.35in,
-      xmin=8, xmax=54, ymin=0, ymax=100,
+      scale only axis, width=5.0in, height=2.4in,
+      xmin=8, xmax=54, ymin=20, ymax=88,
       xtick={12.5,20.8,33.3,50}, xticklabels={12.5\%,20.8\%,33.3\%,50\%},
-      xlabel={GPU pool size (share of the KV of all documents)},
+      ytick={20,40,60,80},
+      xlabel={GPU pool size, as a share of the KV of all documents},
       ylabel={GPU hit ratio (\%)},
       axis x line*=bottom, axis y line*=left,
       ymajorgrids, grid style={black!12},
       tick label style={font=\small}, label style={font=\small},
-      legend style={at={(1.04,0.5)}, anchor=west, draw=none, font=\small, legend cell align=left},
       every axis plot/.append style={line width=1.6pt, mark size=3pt},
+      clip=false,
     ]
       \addplot[color=oracle, mark=*] coordinates {(12.5,34.0) (20.8,51.8) (33.3,69.4) (50,81.4)};
-      \addplot[color=ours, mark=*] coordinates {(12.5,29.7) (20.8,45.1) (33.3,59.1) (50,71.0)};
-      \addplot[color=pubb, mark=*] coordinates {(12.5,27.0) (20.8,40.6) (33.3,55.5) (50,68.1)};
+      \addplot[color=teal, mark=*] coordinates {(12.5,27.0) (20.8,40.6) (33.3,55.5) (50,68.1)};
       \addplot[color=base, mark=*] coordinates {(12.5,24.6) (20.8,36.6) (33.3,50.4) (50,64.9)};
       \addplot[color=pub, mark=*] coordinates {(12.5,29.3) (20.8,42.6) (33.3,51.2) (50,56.2)};
-      \legend{Offline oracle, Sharing-aware (this work), One-hit demotion, vLLM default, LFU by document}
+      \addplot[color=ours, mark=*] coordinates {(12.5,29.7) (20.8,45.1) (33.3,59.1) (50,71.0)};
+      \node[anchor=west, font=\small, oracle] (l1) at (axis cs:53,82.5) {Perfect foresight, 81.4};
+      \node[anchor=west, font=\small, ours] (l2) at (axis cs:53,75.0) {\textbf{Protect shared (ours), 71.0}};
+      \node[anchor=west, font=\small, teal] (l3) at (axis cs:53,68.1) {Used only once (S3-FIFO), 68.1};
+      \node[anchor=west, font=\small, black!60] (l4) at (axis cs:53,61.2) {vLLM default, 64.9};
+      \node[anchor=west, font=\small, pub] (l5) at (axis cs:53,54.3) {LFU, 56.2};
+      \draw[oracle, line width=0.5pt] (axis cs:50.8,81.4) -- (l1.west);
+      \draw[ours, line width=0.5pt] (axis cs:50.8,71.0) -- (l2.west);
+      \draw[teal, line width=0.5pt] (axis cs:50.8,68.1) -- (l3.west);
+      \draw[black!60, line width=0.5pt] (axis cs:50.8,64.9) -- (l4.west);
+      \draw[pub, line width=0.5pt] (axis cs:50.8,56.2) -- (l5.west);
     \end{axis}
   \end{tikzpicture}
-
-  \raggedright
-  \vspace{0.3em}Ahead on all 5 seeds, except 4 of 5 against LFU at the smallest pool.
+  \means{The best rival changes with pool size (LFU when small, S3-FIFO when large), so no single re-implemented rule is a safe choice. 4 to 10 points remain below perfect foresight. Four weaker rules are not drawn.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Sensitivity to document popularity}
-  \framesubtitle{Ahead of every other online rule on all 5 seeds in each setting, by 1.0 to 3.5 points}
+  \frametitle{Claim 4: the lead is small but consistent}
+  \framesubtitle{Ahead of the best other rule in 34 of 35 workloads, by 0.4 to 3.6 points on average}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-      ybar=1pt, bar width=0.2in,
-      scale only axis, width=7.6in, height=2.5in,
-      ymin=0, ymax=80, ytick={0,20,...,80},
-      ylabel={GPU hit ratio (\%)},
-      symbolic x coords={a,b,c,d}, xtick=data,
-      xticklabels={Zipf 0.6, Zipf 0.9, Zipf 1.2, {Zipf 0.9, popularity\\shifts midway}},
+      ybar, bar shift=0pt, bar width=0.5in,
+      scale only axis, width=7.6in, height=1.95in,
+      ymin=-1, ymax=7, ytick={0,2,4,6},
+      ylabel={Lead in GPU hit ratio (points)},
+      xmin=0.4, xmax=7.6, xtick={1,...,7},
+      xticklabels={{Pool\\12.5\%}, {Pool\\20.8\%}, {Pool\\33.3\%}, {Pool\\50\%}, {Popularity\\flatter}, {Popularity\\steeper}, {Popularity\\shifts midway}},
       xticklabel style={align=center},
-      enlarge x limits=0.16,
       axis x line*=bottom, axis y line*=left,
       ymajorgrids, grid style={black!12},
+      extra y ticks={0}, extra y tick labels={}, extra y tick style={grid style={black!60, line width=0.8pt}},
       tick label style={font=\small}, label style={font=\small},
-      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=5, /tikz/every even column/.append style={column sep=0.08in}},
-      area legend,
-      error bars/y dir=both, error bars/y explicit,
-      error bars/error bar style={black, line width=0.9pt},
-      error bars/error mark options={black, line width=0.9pt, mark size=2.5pt},
     ]
-      \addplot[fill=base, draw=none] coordinates {(a,26.5) -= (0,1.8) += (0,2.5) (b,36.6) -= (0,5.3) += (0,5.1) (c,50.5) -= (0,8.3) += (0,7.4) (d,36.4) -= (0,2.7) += (0,1.7)};
-      \addplot[fill=pub, draw=none] coordinates {(a,31.7) -= (0,3.1) += (0,1.8) (b,42.6) -= (0,5.2) += (0,5.4) (c,52.7) -= (0,9.8) += (0,9.3) (d,40.1) -= (0,3.1) += (0,2.4)};
-      \addplot[fill=pubb, draw=none] coordinates {(a,28.4) -= (0,3.7) += (0,3.2) (b,40.6) -= (0,5.7) += (0,4.4) (c,53.9) -= (0,8.0) += (0,8.1) (d,40.7) -= (0,3.7) += (0,1.7)};
-      \addplot[fill=ours, draw=none] coordinates {(a,32.7) -= (0,3.0) += (0,1.9) (b,45.1) -= (0,4.7) += (0,5.8) (c,57.4) -= (0,7.1) += (0,8.5) (d,41.8) -= (0,2.8) += (0,2.1)};
-      \addplot[fill=oracle, draw=none] coordinates {(a,42.4) -= (0,2.8) += (0,1.4) (b,51.8) -= (0,4.4) += (0,5.9) (c,63.2) -= (0,6.4) += (0,7.0) (d,51.8) -= (0,2.5) += (0,2.8)};
-      \legend{vLLM default, LFU by document, One-hit demotion, Sharing-aware, Offline oracle}
+      \node[anchor=north west, font=\small] at (axis cs:0.45,7.0) {Bars: mean lead over the best other rule. Dots: each of the 5 workloads.};
+      \addplot[fill=oursb, draw=none] coordinates {(1,0.4) (2,2.4) (3,3.6) (4,2.9) (5,0.95) (6,3.5) (7,1.1)};
+      \addplot[only marks, mark=*, mark size=2.6pt, color=oracle] coordinates {
+        (0.8,-0.1) (0.9,0.9) (1.0,0.4) (1.1,0.2) (1.2,0.5)
+        (1.8,1.5) (1.9,3.0) (2.0,2.5) (2.1,2.9) (2.2,2.3)
+        (2.8,3.3) (2.9,3.2) (3.0,3.7) (3.1,3.8) (3.2,3.9)
+        (3.8,3.8) (3.9,5.1) (4.0,1.9) (4.1,2.3) (4.2,1.5)
+        (4.8,0.7) (4.9,1.0) (5.0,1.1) (5.1,0.5) (5.2,1.4)
+        (5.8,3.0) (5.9,4.5) (6.0,3.5) (6.1,3.8) (6.2,2.8)
+        (6.8,0.8) (6.9,2.1) (7.0,0.3) (7.1,1.5) (7.2,0.7)};
     \end{axis}
   \end{tikzpicture}
+  \means{The gain over the best re-implemented rule is real but modest. Over the vLLM default it is 5 to 9 points. It nearly vanishes when the pool is very small or popularity is flat.}
 \end{frame}
 
 \begin{frame}
-  \frametitle{Time to first token and the host tier}
-  \framesubtitle{No host tier: 13 ms below the default. Every document on a fast host: a tie.}
+  \frametitle{Claim 4: a large host tier erases the difference}
+  \framesubtitle{Our rule starts answering 13 ms sooner than the vLLM default without a large host tier, and 0 to 3 ms sooner with one}
   \centering
   \begin{tikzpicture}
     \begin{axis}[
-      ybar=1pt, bar width=0.17in,
-      scale only axis, width=7.6in, height=2.0in,
-      ymin=0, ymax=140, ytick={0,40,80,120},
-      ylabel={Mean TTFT (ms)},
+      ybar=2pt, bar width=0.32in,
+      scale only axis, width=7.6in, height=1.25in,
+      ymin=-2, ymax=31, ytick={0,10,20,30},
+      ylabel={ms saved to first token},
+      xlabel={Small tier: a quarter of the documents. Large tier: all. Default: its time to first token.},
       symbolic x coords={a,b,c,d,e}, xtick=data,
-      xticklabels={{No host tier}, {PCIe\\2 GB host}, {PCIe\\512 GB host}, {NVLink\\2 GB host}, {NVLink\\512 GB host}},
+      xticklabels={{No host tier\\default: 124 ms}, {Small tier\\PCIe link\\default: 114 ms}, {Small tier\\GH200 link\\default: 111 ms}, {Large tier\\PCIe link\\default: 63 ms}, {Large tier\\GH200 link\\default: 45 ms}},
       xticklabel style={align=center},
       enlarge x limits=0.13,
       axis x line*=bottom, axis y line*=left,
       ymajorgrids, grid style={black!12},
       tick label style={font=\small}, label style={font=\small},
-      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=5, /tikz/every even column/.append style={column sep=0.06in}},
+      legend style={at={(0.5,1.03)}, anchor=south, draw=none, font=\small, legend columns=2, /tikz/every even column/.append style={column sep=0.2in}, /tikz/every odd column/.append style={column sep=0.05in}},
       area legend,
-      error bars/y dir=both, error bars/y explicit,
-      error bars/error bar style={black, line width=0.9pt},
-      error bars/error mark options={black, line width=0.9pt, mark size=2.5pt},
+      nodes near coords, nodes near coords style={font=\footnotesize, black, /pgf/number format/fixed, /pgf/number format/fixed zerofill, /pgf/number format/precision=1},
     ]
-      \addplot[fill=base, draw=none] coordinates {(a,124.4) -= (0,4.7) += (0,6.4) (b,114.3) -= (0,4.7) += (0,4.4) (c,62.8) -= (0,1.6) += (0,1.8) (d,111.0) -= (0,6.1) += (0,4.8) (e,44.9) -= (0,1.6) += (0,2.4)};
-      \addplot[fill=pub, draw=none] coordinates {(a,114.9) -= (0,5.0) += (0,4.6) (b,103.3) -= (0,8.4) += (0,6.1) (c,61.0) -= (0,1.5) += (0,1.9) (d,99.6) -= (0,9.5) += (0,6.1) (e,44.9) -= (0,1.7) += (0,2.4)};
-      \addplot[fill=ours, draw=none] coordinates {(a,111.3) -= (0,6.6) += (0,5.8) (b,100.7) -= (0,9.4) += (0,5.6) (c,59.9) -= (0,1.9) += (0,2.4) (d,97.3) -= (0,10.5) += (0,5.9) (e,44.9) -= (0,1.5) += (0,2.5)};
-      \addplot[fill=oursb, draw=none] coordinates {(b,105.7) -= (0,8.6) += (0,6.3) (c,63.5) -= (0,1.5) += (0,1.9) (d,100.9) -= (0,9.4) += (0,8.0) (e,45.0) -= (0,1.7) += (0,2.4)};
-      \addplot[fill=oracle, draw=none] coordinates {(a,100.8) -= (0,6.3) += (0,5.5) (b,96.2) -= (0,7.2) += (0,4.5) (c,57.8) -= (0,1.7) += (0,2.3) (d,94.8) -= (0,7.5) += (0,4.3) (e,44.9) -= (0,1.5) += (0,2.5)};
-      \legend{vLLM default, LFU, Sharing-aware, Host-backed first, Oracle (GPU hits only)}
+      \addplot[fill=ours, draw=none] coordinates {(a,13.0) (b,13.6) (c,13.8) (d,2.9) (e,0.0)};
+      \addplot[fill=oracle, draw=none] coordinates {(a,23.5) (b,18.1) (c,16.3) (d,5.1) (e,0.1)};
+      \legend{{Protect shared blocks (ours)}, {Perfect foresight}}
     \end{axis}
   \end{tikzpicture}
-
-  \raggedright
-  \vspace{0.3em}PCIe is 13.5 GB/s, NVLink 341 GB/s. 2 GB of host memory holds about a quarter of the documents; 512 GB holds all. Timing is a stand-in; without a host tier about 70\% of it is queueing.
+  \means{The tier does the work: it cuts the default's wait from 124 to 45 ms, and the rule's gain with it (question C). A variant that first evicts blocks already copied to host never beat our rule.}
 \end{frame}
 
 \begin{frame}
   \frametitle{Part 2: limits}
-  \framesubtitle{The rule relies on private blocks being dead, which holds only for single-turn requests}
+  \framesubtitle{The rule assumes questions and answers are never reused, which is true only for single-turn requests}
   \begin{itemize}
-    \item \textbf{Single-turn, synthetic workload.} In a multi-turn workload question and output blocks are reused, and the rule would need a session signal.
-    \item \textbf{Baselines} are untuned re-implementations in the style of each paper. LFU counts requests per document.
-    \item \textbf{Evaluation seeds} come from the same generator as the tuning seeds. Only popularity and pool size were varied.
-    \item \textbf{Timing} is a stand-in, and one arrival rate was tested. The host tier is optimistic: writes are free and a recall is one serial copy.
-    \item \textbf{The oracle} is a greedy farthest-next-use reference, not a proven bound.
+    \item \textbf{Single-turn, synthetic workload.} In a chat, earlier questions and answers are reused, and the rule would wrongly evict them.
+    \item \textbf{Baselines} are our own untuned re-implementations of each paper's idea, not the original systems.
+    \item \textbf{Same generator} for tuning and test workloads. Only popularity and pool size were varied; one arrival rate.
+    \item \textbf{Timing} is a stand-in for another model and GPU, and is mostly queueing. The host tier is optimistic: writing to it is free.
+    \item \textbf{Perfect foresight} evicts the block needed farthest in the future. It is a reference, not a proven upper bound.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}
+  \frametitle{Discussion: what the two parts say together}
+  \framesubtitle{On a GH200, move KV to host memory first; choose an eviction rule second}
+  \begin{itemize}
+    \item \textbf{Host memory may change the question.} If the 3 to 13\% cost survives several requests at once (untested), most KV need not be evicted at all. In the simulator, a host tier that holds everything makes the eviction rule irrelevant.
+    \item \textbf{The eviction rule matters where host memory is absent or small.} There it is worth 13 ms of 124 ms to first token, and 5 to 9 points of GPU hits over the default.
+    \item \textbf{On GH200, link speed is not the limit.} Ordinary decoding is CPU-bound; speculative decoding is limited by GPU work, about a third of it avoidable on an A40 and not yet re-measured on GH200.
+    \item \textbf{The main risk is shared by both parts:} each result holds where something else dominates the time (software overhead in Part 1, queueing in Part 2). A faster engine could change both.
   \end{itemize}
 \end{frame}
 
 \begin{frame}
   \frametitle{Summary}
-  \framesubtitle{On GH200 the host link is fast enough to hide KV reads behind speculative verification; eviction policy matters when no fast host tier holds the KV}
-  \begin{itemize}
-    \item \textbf{Hardware.} Moving all verifier KV to host costs speculative decoding 3\% at 16K on GH200 (13\% at 8K), against 2$\times$ on a PCIe L40S.
-    \item Zero-copy reads run at 332 GB/s and win for ordinary decoding, but lose for speculative verification at 16K and 32K.
-    \item Ordinary decoding is CPU-bound in this stack, so its margins may change on a GPU-bound engine.
-    \item \textbf{Simulation.} Separating shared from private blocks gives a 45.1\% GPU hit ratio at 640 blocks, against 42.6\% for LFU and 36.6\% for the vLLM default.
-    \item With every document on a 341 GB/s host tier, eviction policy stops mattering in the simulator.
-    \item \textbf{Untested:} batched serving on GH200, the attention fixes on GH200, multi-turn workloads.
-  \end{itemize}
+  \framesubtitle{Four claims, and what would test each}
+  \begin{enumerate}
+    \item \textbf{Host KV costs speculative decoding 3 to 13\% on GH200,} against 1.5 to 2 times behind PCIe. \emph{Next:} repeat the run; several requests at once.
+    \item \textbf{Stored KV on the GPU shrinks 15-fold,} 2.4 GB to 0.16 GB, but peak GPU memory is unchanged so far. \emph{Next:} find where it goes; run concurrent requests.
+    \item \textbf{What remains on GH200 is software, not link speed.} \emph{Next:} apply the two A40 fixes on GH200 and re-measure Claim 1.
+    \item \textbf{Protecting shared blocks is the best eviction rule we tested,} 5 to 9 points of GPU hits over the default, but it matters only without a large host tier. \emph{Next:} multi-turn workloads; real GH200 timing.
+  \end{enumerate}
 \end{frame}
 
 \end{document}
