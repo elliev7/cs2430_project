@@ -1,0 +1,14 @@
+# metric_direction: lower_is_better
+iteration	timestamp	commit	metric	delta	guard	guard-metric	status	description
+0	2026-11-28T08:28:43Z	7d58bc9	136.451	0.0	pass	-	baseline	candidate = LRU over free cached blocks, empty blocks first
+1	2026-11-28T08:29:32Z	5da13cc	131.403	-5.0480000000000018	pass	-	keep	evict never-reused blocks before reused ones (two-segment LRU)
+2	2026-11-28T08:30:04Z	1065e6d	129.298	-2.1049999999999898	pass	-	keep	reused group ordered by document frequency (LFU), tail first
+3	2026-11-28T08:30:56Z	e5e7dee	128.727	-0.57099999999999795	pass	-	keep	known private suffix blocks before once-seen documents
+4	2026-11-28T08:31:24Z	dc2202b	131.588	2.86099999999999	pass	-	discard	reused group by predicted next use (EWMA gap) instead of frequency
+5	2026-11-28T08:31:53Z	a63dbe8	129.282	0.55500000000000682	pass	-	discard	reused group by GreedyDual-aged frequency instead of raw frequency
+fork-1	2026-11-28T20:18:49Z	e040224	127.194	-1.533	pass	-	fork-branch	random branch: shared-depth blocks count as reused; recency tiebreak (2 kept)
+fork-2	2026-11-28T20:18:49Z	7a2c650	126.097	-2.630	pass	-	fork-branch	guided branch: classify known/private by document history (1 kept, 1 discarded)
+fork-select	2026-11-28T20:18:49Z	e2e3027	126.097	-	pass	-	keep	selected guided branch; cherry-picked and re-verified on main loop branch
+6	2026-11-28T20:39:24Z	3368d90	126.299	0.20200000000001239	pass	-	discard	known group: break document-frequency ties by document recency (from random branch)
+7	2026-11-28T20:40:13Z	00ef167	126.186	0.089000000000012847	pass	-	discard	known group: equally frequent documents evicted one at a time instead of interleaving tails
+8	2026-11-28T20:40:52Z	bbaf453	126.275	0.17800000000001148	pass	-	discard	known group ordered by request count decayed with a 300-request half-life

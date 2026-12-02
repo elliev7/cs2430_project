@@ -1,0 +1,55 @@
+{
+  "lede": "A literature review of KV-cache eviction in LLM serving, and a simulation study of ten eviction rules on a document question-answering workload with DFlash speculative decoding.",
+  "callout": "Hit ratios and token counts on this page are properties of the allocator and the workload. Times use upstream LLMServingSim's Llama-3.1-8B on RTXPRO6000 profile with an assumed draft pass, so they rank policies and are not Qwen3-8B on GH200 latencies.",
+  "lit_intro": "The search covered Papers with Code first, then arXiv, then the web for engine documentation. Citation graphs were rate-limited for two of three seed papers, so follow-up work to RAGCache and to the production trace study is thinly covered. The full search log, with every query, is in <code>autoresearch/litreview-261128/notes.md</code>.",
+  "lit_caption": "One row per system, grouped by the signal its victim rule uses. Rules are as extracted during the search; rows marked † were read only as an abstract or a web summary, and their rule is not confirmed against the paper text.",
+  "literature": [
+    ["vLLM prefix caching (2309.06180)", "16-token block, chained hash", "Least recently freed block; a request's blocks are freed tail first", "Dropped"],
+    ["SGLang RadixAttention (2312.07104)", "Radix-tree leaf", "Least recently used leaf with no lock", "Dropped"],
+    ["LMCache (2510.09665)", "Token chunk per tier", "LRU by default; LFU or FIFO selectable", "Demoted GPU to CPU to disk"],
+    ["Pensieve (2312.05516)", "32-token chunk", "Lowest recompute cost over idle time; leading chunks go first", "GPU to CPU, then dropped"],
+    ["RAGCache (2404.12457)", "Document node in a prefix tree", "PGDSF: clock + frequency x cost / size", "GPU to host, then freed"],
+    ["Marconi (2411.19379)", "Radix node", "Recency + alpha x FLOPs saved per byte", "Dropped"],
+    ["KVCache in the wild (2506.02634)", "Block", "Fitted reuse probability at the current idle time, then head blocks kept longest", "Dropped"],
+    ["When Fancy Eviction Fails (2609.28870)", "Block or session", "14 rules on production traces; LRU robust; compute intensity over idle helps on 1 of 6 traces", "Dropped"],
+    ["Penelope (2611.00391)", "Block of private history", "LRU picks the history, then evicts head first after the shared prefix", "GPU to CPU to dropped"],
+    ["RR-Evict (2609.32278)", "Tail chunk per agent", "Round-robin over agents, one tail chunk each", "Dropped"],
+    ["KVFlow (2507.07400)", "Radix node", "Farthest steps-to-execution in the agent graph; varying suffixes first", "GPU to CPU, prefetched back"],
+    ["Continuum (2511.02230)", "Agent session", "Pin for a TTL set from tool latency and reload cost", "Dropped on expiry"],
+    ["CachedAttention (2403.19708)", "Whole session", "Sessions outside a look-ahead window of the job queue", "Host memory to disk"],
+    ["Cache slower than GPU (2610.21500) †", "Remote-tier hit", "Recall pays only above a break-even bandwidth and prompt length", "Remote tier"],
+    ["SpecStream (2609.33184)", "Target-committed KV", "No victim rule; offloads only verified history under speculative decoding", "Host memory"],
+    ["AsymCache (2606.02964) †", "Block", "LFU with a position-aware recompute-cost term", "Dropped"]
+  ],
+  "gaps": [
+    "<b>Chained hashing without gap support.</b> Systems that evict from the head or the interior of a prefix (Pensieve, Penelope, RandomCompute) rely on reusing a suffix whose prefix is missing. A vLLM-style pool cannot: a hole strands every later block. No rule found prices a cut by the whole chain behind it, and Penelope stops at the shared prefix, which is most of the bytes in a document workload.",
+    "<b>Recall against recompute in the victim score.</b> When to recall and when to recompute is well studied at restore time. No victim rule found ranks blocks by the cheaper of the two at the current link speed.",
+    "<b>Speculative decoding.</b> No eviction paper read evaluates under speculative decoding, and no rule accounts for drafter KV, acceptance or verifier width.",
+    "Not finding something in this search does not show that it does not exist. Several of the closest papers appeared within the last three months."
+  ],
+  "setup": [
+    "The simulator is upstream LLMServingSim at commit <code>4c7f0ad9</code>, unmodified on disk. A run-time override replaces the victim choice in <code>BlockPool.get_new_blocks</code>: among blocks no request holds, empty blocks are taken first and cached blocks in the order of a policy's key. A policy cannot change admission or preemption.",
+    "The workload has 24 documents of 1,024 to 3,072 tokens with Zipf popularity (exponent 0.9 unless stated) and Poisson arrivals at 4 requests per second. Each request is a document, a 32-token question and 48 to 96 output tokens. Document blocks are shared across requests; question and output blocks are private to one request and never reused. Decoding uses DFlash rounds of width 16 with committed lengths sampled at 0.85 per-token acceptance, and each block carries target plus drafter KV (2,424,832 bytes).",
+    "Each configuration runs five seeds of 600 requests. The sharing-aware rule was developed on three other seeds."
+  ],
+  "pol_caption": "The published rules are re-implemented from their papers' descriptions over the signals this block pool exposes, so they are in the style of the original and not the original system. Depth is the block's index in its prefix chain; idle time is measured from the document's last request.",
+  "policies": [
+    ["vLLM free-queue LRU", "Position in the free list (least recently freed; tail of a request first)", "vLLM, upstream default"],
+    ["LFU by document", "(document request count, deeper first)", "Classic; SGLang option"],
+    ["GreedyDual frequency", "clock + document frequency x cost, deeper first", "RAGCache PGDSF"],
+    ["Cost / idle, tail only", "1 / idle time per document, deeper first", "Pensieve, restricted to tails"],
+    ["Cost / idle, any block", "(1 + depth / 128) / idle time; blocks whose chain is already cut are reclaimed first", "Pensieve, RandomCompute"],
+    ["Reuse probability", "(exp(-idle / mean gap of the document), deeper first)", "KVCache in the wild"],
+    ["One-hit demotion", "(reused by a later request?, free-list position)", "S3-FIFO, as tested in 2609.28870"],
+    ["Sharing-aware", "(known to be shared?, not a private suffix?, document request count, deeper first, free-list position). A block is known if a later request reused it, or if its document has been requested twice and the block lies within the depth those requests shared", "This work"],
+    ["Host-backed first", "(private suffix first, then blocks with a host copy, then free-list position)", "This work, gap 2"],
+    ["Belady oracle", "Farthest next request, from the full trace, that has not been admitted yet; never-used-again first", "Offline reference (a bound without a host tier)"]
+  ],
+  "limits": [
+    "Timing is a stand-in. Upstream has no Qwen3-8B entry, no GH200 profile and times a width-16 verifier call as width 1.",
+    "Upstream's host tier is optimistic: writes to it are free, and a recall is one serial transfer at admission. The project's GH200 measurements show per-layer fetches that overlap compute, which this model cannot express.",
+    "The workload is synthetic. Single-turn document QA makes question and output blocks dead on completion; in a multi-turn workload they are reused and the private-suffix rule would need the session signal.",
+    "Drafter KV is folded into the block size. A rule that manages target and drafter KV separately (gap 3) was not tested.",
+    "Policies only choose among unpinned blocks. Preemption-victim and admission policies were left at upstream's defaults."
+  ]
+}

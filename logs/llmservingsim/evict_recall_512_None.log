@@ -1,0 +1,87 @@
+─────────────────────────────── LLMServingSim2.0 ───────────────────────────────
+  A Unified Simulator for Heterogeneous Hardware and Serving Techniques in LLM  
+────────────────────────────────────────────────────────────────────────────────
+      _    _    __  __ ___              _           ___ _       ___   __        
+     | |  | |  |  \/  / __| ___ _ ___ _(_)_ _  __ _/ __(_)_ __ |_  ) /  \       
+     | |__| |__| |\/| \__ \/ -_) '_\ V / | ' \/ _` \__ \ | '  \ / / | () |      
+     |____|____|_|  |_|___/\___|_|  \_/|_|_||_\__, |___/_|_|_|_/___(_)__/       
+                                              |___/                             
+────────────────────────────────────────────────────────────────────────────────
+                              Input configuration                               
+
+  • Cluster config             : configs/cluster/kvplace_512blocks.json
+  • Run ID                     : run_1795849749634984_1433
+  • ASTRA-Sim inputs root      : /app/LLMServingSim/astra-sim/inputs/runs/run_1795849749634984_1433
+  • Dataset                    : workloads/kvplace/evict_recall.jsonl
+  • Max num seqs               : 128
+  • Max batched tokens         : 2048
+  • Block size (tokens)        : 16
+  • Request routing            : LOAD
+  • Expert routing             : BALANCED
+  • Prefix caching             : ENABLED
+  • Chunked prefill            : ENABLED
+  • Prefix caching scheme      : xPU-Only
+  • Centralized prefix caching : DISABLED
+  • Offload attention to PIM   : DISABLED
+  • Sub-batch interleaving     : DISABLED
+  • Network backend            : analytical
+  • Log interval (s)           : 1.0
+  • Log level                  : WARNING
+────────────────────────────────────────────────────────────────────────────────
+                            KV Cache Initialization                             
+
+  • Instance [0] : 8192 tokens / 512 blocks (1.00 GiB/rank at util 1.00)
+────────────────────────────────────────────────────────────────────────────────
+▶ Starting simulation...
+
+[1.0s] Avg prompt throughput: 2080.0 tokens/s, Avg generation throughput: 64.0 tokens/s
+        ├─Running Instance[0]: 0 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 15582.51 MB (95.355 % Used), Prefix Cache Hit ratio 0.00 %, (0 / 2080)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[2.0s] Avg prompt throughput: 2080.0 tokens/s, Avg generation throughput: 36.0 tokens/s
+        ├─Running Instance[0]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 15848.51 MB (96.983 % Used), Prefix Cache Hit ratio 0.00 %, (0 / 4160)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+[3.0s] Avg prompt throughput: 0.0 tokens/s, Avg generation throughput: 28.0 tokens/s
+        ├─Running Instance[0]: 1 reqs, Waiting: 0 reqs, Total # 1 NPUs, Each NPU Memory Usage 15852.51 MB (97.008 % Used), Prefix Cache Hit ratio 32.82 %, (2048 / 6240)
+        └─Node[0]: Total CPU Memory Usage 0.00 MB, 0.000 % Used 
+────────────────────────────────────────────────────────────────────────────────
+▶ Exiting simulation...
+
+Checking Non-Exited Systems ...
+All Request Has Been Exited
+────────────────────────────────────────────────────────────────────────────────
+▶ Simulation results...
+
+Total simulation time: 0h 0m 1.511s
+────────────────────────────── Throughput Results ──────────────────────────────
+Total requests:                                                     3
+Total clocks (ns):                                                  3736528005
+Total latency (s):                                                  3.737
+Total input tokens:                                                 6240
+Total generated tokens:                                             192
+Request throughput (req/s):                                         0.80
+Average prompt throughput (tok/s):                                  1670.00
+Average generation throughput (tok/s):                              51.38
+Total token throughput (tok/s):                                     1721.38
+Throughput per 1 sec ([prompt_throughput], [gen_throughput]): [(2080.0, 64.0), (2080.0, 36.0), (0.0, 28.0)]
+────────────────────────────────────────────────────────────────────────────────
+──────────────────────────── Prefix Caching Results ────────────────────────────
+Total requested prompt tokens:                                      6240
+NPU prefix hit prompt tokens:                                       2048
+NPU prefix hit ratio (%):                                           32.82
+Total prefix hit ratio (%):                                         32.82
+────────────────────────────────────────────────────────────────────────────────
+───────────────────────────────── Instance [0] ─────────────────────────────────
+───────────────────────────── Time to First Token ──────────────────────────────
+Mean TTFT (ms):                                                     71.69
+Median TTFT (ms):                                                   100.85
+P99 TTFT (ms):                                                      100.96
+─────────────────── Time per Output Token (excl. 1st token) ────────────────────
+Mean TPOT (ms):                                                     11.48
+Median TPOT (ms):                                                   11.48
+P99 TPOT (ms):                                                      11.48
+───────────────────────────── Inter-token Latency ──────────────────────────────
+Mean ITL (ms) :                                                     11.48
+Median ITL (ms) :                                                   11.48
+P99 ITL (ms) :                                                      11.48
+────────────────────────────────────────────────────────────────────────────────
+Saving each request's information to output file: outputs/kvplace/evict_recall_512_None.csv

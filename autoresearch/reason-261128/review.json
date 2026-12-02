@@ -1,0 +1,106 @@
+{
+ "intro": "The decision recorded after the evaluation was to run the serving experiment on upstream. It was put through two rounds of adversarial review: a critic audited the evidence and attacked the decision, a second author rewrote it, a third merged the two, and three judges with different priorities ranked the three versions blind, under random labels. Every agent started without the conversation that produced the original decision and checked claims against the repository.",
+ "judges": [
+  "Reviewer",
+  "Course staff",
+  "Serving engineer"
+ ],
+ "table_title": "Blind judge scores, out of 50.",
+ "table_caption": "Each judge scored evidence support, feasibility by November 30, validity of the resulting claims, risk and simplicity from 1 to 10. Round 1 compared the original decision with two alternatives; round 2 started from the round-1 winner. The winner of each round was unanimous.",
+ "candidates": [
+  {
+   "name": "Round 1: original",
+   "summary": "Use upstream for the serving experiment",
+   "scores": [
+    15,
+    22,
+    16
+   ],
+   "mean": "17.7"
+  },
+  {
+   "name": "Round 1: rewrite",
+   "summary": "Local replay only",
+   "scores": [
+    40,
+    40,
+    39
+   ],
+   "mean": "39.7"
+  },
+  {
+   "name": "Round 1: merge",
+   "summary": "Hybrid split by unit: local replay for times and bytes, upstream for counts",
+   "scores": [
+    41,
+    41,
+    41
+   ],
+   "mean": "41.0"
+  },
+  {
+   "name": "Round 2: incumbent",
+   "summary": "The round-1 merge",
+   "scores": [
+    33,
+    31,
+    31
+   ],
+   "mean": "31.7"
+  },
+  {
+   "name": "Round 2: rewrite",
+   "summary": "Hybrid split by question, upstream runs the policy study",
+   "scores": [
+    38,
+    38,
+    37
+   ],
+   "mean": "37.7"
+  },
+  {
+   "name": "Round 2: merge",
+   "summary": "Split by question, with no upstream time or byte quoted",
+   "scores": [
+    40,
+    39,
+    38
+   ],
+   "mean": "39.0"
+  }
+ ],
+ "outcome": "The original decision was ranked last by all three judges in round 1. Its evidence held up, but the handoff's test was a capability checklist: the four criteria were shown in separate runs, never together, and the things upstream still lacked were the experiment's variable, its units and its copy mechanism. Round 2 then overturned the round-1 winner as well, because the local replay turned out not to be able to rank placements either: its tiers are static, it serialises the two-request trace that upstream batches, and the ordering of its forced placements flips with a batch-two cost that was never measured. The review was capped at two rounds, so the decision below is the last winner and not a converged one; all six versions agreed on a hybrid after round 1 and differed on the split.",
+ "split_caption": "Neither simulator produces multi-request latency for Qwen3-8B on a GH200. Upstream answers which prefix tokens are on the GPU at admission; the project's replay prices one verifier step or one recall from GH200 measurements.",
+ "split": [
+  [
+   "Policy by pool size: GPU-hit, host-hit and recomputed token fractions; preemptions; oracle as reference",
+   "Upstream, through <code>policy_bench.py</code>, on seeds not used for tuning"
+  ],
+  [
+   "Step-time error (0.64%) and host cost per step (1.94 to 6.39 ms)",
+   "<code>kvdiag.dflash_gh200 validate</code>"
+  ],
+  [
+   "Recall of a 2k-token prefix (0.9 ms at 340 GB/s, 22 ms at 13.5 GB/s) and exposed wait per step",
+   "<code>kvdiag.dflash_sim.time_batch</code>; 13.5 GB/s is a labelled projection"
+  ],
+  [
+   "DFlash round accounting (7 of 7) and the allocator table",
+   "Archived upstream logs"
+  ],
+  [
+   "Forced placements against the unmeasured batch-two factor, as a region (appendix)",
+   "<code>kvdiag.dflash_server</code>"
+  ],
+  [
+   "Not supported by either",
+   "Serving throughput or latency for Qwen3-8B; any upstream time or byte; batch sizes above one; a running request's prefix on the host under load"
+  ]
+ ],
+ "audit": [
+  "<b>Evidence audit.</b> The critic reproduced every number in the evaluation from the raw logs: shared blocks 0 to 127 at reference count 2, the first failed allocations at 707.0 and 472.7 ms, deferral counts, finish times, the seven-round comparison, and the three TTFTs.",
+  "<b>One discrepancy.</b> The write-up says 1,984 tokens were recalled, but the 268,435,456-byte charge corresponds to 2,048: upstream re-fetches four blocks that were already resident.",
+  "<b>Weaker than stated.</b> Every deferral in the two-request runs is the one preempted request being polled again, not a new arrival being refused. In the round comparison the committed and rejected columns agree by construction; only verifier width and KV length before the call are independent checks.",
+  "<b>Stand-in distance.</b> Upstream's decode step is 11.5 ms against 42 to 48 ms measured on the GH200, and its KV is 131,072 bytes per token against 147,456 for Qwen3-8B."
+ ]
+}

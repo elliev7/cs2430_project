@@ -1,0 +1,582 @@
+{"t_ns": 1, "event": "allocate", "req": 0, "ok": true, "new_tokens": 2048, "required_blocks": 128, "free_blocks": 512, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [0, 127, 128], "held_blocks": 128}
+{"t_ns": 1, "event": "batch", "batch": 0, "members": [{"req": 0, "tokens": 2048, "kv_before": 0, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 268435456, "free_blocks": 384}
+{"t_ns": 87794659, "event": "batch_done", "batch": 0, "committed": {"0": 0}, "finished": []}
+{"t_ns": 87794659, "event": "allocate", "req": 0, "ok": true, "new_tokens": 32, "required_blocks": 2, "free_blocks": 384, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [128, 129, 2], "held_blocks": 130}
+{"t_ns": 87794659, "event": "batch", "batch": 1, "members": [{"req": 0, "tokens": 32, "kv_before": 2048, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 272629760, "free_blocks": 382}
+{"t_ns": 100851748, "event": "batch_done", "batch": 1, "committed": {"0": 1}, "finished": []}
+{"t_ns": 100851748, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 382, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [130, 130, 1], "held_blocks": 131}
+{"t_ns": 100851748, "event": "batch", "batch": 2, "members": [{"req": 0, "tokens": 1, "kv_before": 2080, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 112327685, "event": "batch_done", "batch": 2, "committed": {"0": 1}, "finished": []}
+{"t_ns": 112327685, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 112327685, "event": "batch", "batch": 3, "members": [{"req": 0, "tokens": 1, "kv_before": 2081, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 123803782, "event": "batch_done", "batch": 3, "committed": {"0": 1}, "finished": []}
+{"t_ns": 123803782, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 123803782, "event": "batch", "batch": 4, "members": [{"req": 0, "tokens": 1, "kv_before": 2082, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 135280007, "event": "batch_done", "batch": 4, "committed": {"0": 1}, "finished": []}
+{"t_ns": 135280007, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 135280007, "event": "batch", "batch": 5, "members": [{"req": 0, "tokens": 1, "kv_before": 2083, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 146756360, "event": "batch_done", "batch": 5, "committed": {"0": 1}, "finished": []}
+{"t_ns": 146756360, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 146756360, "event": "batch", "batch": 6, "members": [{"req": 0, "tokens": 1, "kv_before": 2084, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 158232873, "event": "batch_done", "batch": 6, "committed": {"0": 1}, "finished": []}
+{"t_ns": 158232873, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 158232873, "event": "batch", "batch": 7, "members": [{"req": 0, "tokens": 1, "kv_before": 2085, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 169709514, "event": "batch_done", "batch": 7, "committed": {"0": 1}, "finished": []}
+{"t_ns": 169709514, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 169709514, "event": "batch", "batch": 8, "members": [{"req": 0, "tokens": 1, "kv_before": 2086, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 181186283, "event": "batch_done", "batch": 8, "committed": {"0": 1}, "finished": []}
+{"t_ns": 181186283, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 181186283, "event": "batch", "batch": 9, "members": [{"req": 0, "tokens": 1, "kv_before": 2087, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 192663212, "event": "batch_done", "batch": 9, "committed": {"0": 1}, "finished": []}
+{"t_ns": 192663212, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 192663212, "event": "batch", "batch": 10, "members": [{"req": 0, "tokens": 1, "kv_before": 2088, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 204140269, "event": "batch_done", "batch": 10, "committed": {"0": 1}, "finished": []}
+{"t_ns": 204140269, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 204140269, "event": "batch", "batch": 11, "members": [{"req": 0, "tokens": 1, "kv_before": 2089, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 215617454, "event": "batch_done", "batch": 11, "committed": {"0": 1}, "finished": []}
+{"t_ns": 215617454, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 215617454, "event": "batch", "batch": 12, "members": [{"req": 0, "tokens": 1, "kv_before": 2090, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 227094799, "event": "batch_done", "batch": 12, "committed": {"0": 1}, "finished": []}
+{"t_ns": 227094799, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 227094799, "event": "batch", "batch": 13, "members": [{"req": 0, "tokens": 1, "kv_before": 2091, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 238572272, "event": "batch_done", "batch": 13, "committed": {"0": 1}, "finished": []}
+{"t_ns": 238572272, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 238572272, "event": "batch", "batch": 14, "members": [{"req": 0, "tokens": 1, "kv_before": 2092, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 250049873, "event": "batch_done", "batch": 14, "committed": {"0": 1}, "finished": []}
+{"t_ns": 250049873, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 250049873, "event": "batch", "batch": 15, "members": [{"req": 0, "tokens": 1, "kv_before": 2093, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 261527634, "event": "batch_done", "batch": 15, "committed": {"0": 1}, "finished": []}
+{"t_ns": 261527634, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 261527634, "event": "batch", "batch": 16, "members": [{"req": 0, "tokens": 1, "kv_before": 2094, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 273005523, "event": "batch_done", "batch": 16, "committed": {"0": 1}, "finished": []}
+{"t_ns": 273005523, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 273005523, "event": "batch", "batch": 17, "members": [{"req": 0, "tokens": 1, "kv_before": 2095, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 274726912, "free_blocks": 381}
+{"t_ns": 284483540, "event": "batch_done", "batch": 17, "committed": {"0": 1}, "finished": []}
+{"t_ns": 284483540, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [131, 131, 1], "held_blocks": 132}
+{"t_ns": 284483540, "event": "batch", "batch": 18, "members": [{"req": 0, "tokens": 1, "kv_before": 2096, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 295961717, "event": "batch_done", "batch": 18, "committed": {"0": 1}, "finished": []}
+{"t_ns": 295961717, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 295961717, "event": "batch", "batch": 19, "members": [{"req": 0, "tokens": 1, "kv_before": 2097, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 307440022, "event": "batch_done", "batch": 19, "committed": {"0": 1}, "finished": []}
+{"t_ns": 307440022, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 307440022, "event": "batch", "batch": 20, "members": [{"req": 0, "tokens": 1, "kv_before": 2098, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 318918455, "event": "batch_done", "batch": 20, "committed": {"0": 1}, "finished": []}
+{"t_ns": 318918455, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 318918455, "event": "batch", "batch": 21, "members": [{"req": 0, "tokens": 1, "kv_before": 2099, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 330397048, "event": "batch_done", "batch": 21, "committed": {"0": 1}, "finished": []}
+{"t_ns": 330397048, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 330397048, "event": "batch", "batch": 22, "members": [{"req": 0, "tokens": 1, "kv_before": 2100, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 341875769, "event": "batch_done", "batch": 22, "committed": {"0": 1}, "finished": []}
+{"t_ns": 341875769, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 341875769, "event": "batch", "batch": 23, "members": [{"req": 0, "tokens": 1, "kv_before": 2101, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 353354618, "event": "batch_done", "batch": 23, "committed": {"0": 1}, "finished": []}
+{"t_ns": 353354618, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 353354618, "event": "batch", "batch": 24, "members": [{"req": 0, "tokens": 1, "kv_before": 2102, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 364833627, "event": "batch_done", "batch": 24, "committed": {"0": 1}, "finished": []}
+{"t_ns": 364833627, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 364833627, "event": "batch", "batch": 25, "members": [{"req": 0, "tokens": 1, "kv_before": 2103, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 376312764, "event": "batch_done", "batch": 25, "committed": {"0": 1}, "finished": []}
+{"t_ns": 376312764, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 376312764, "event": "batch", "batch": 26, "members": [{"req": 0, "tokens": 1, "kv_before": 2104, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 387792029, "event": "batch_done", "batch": 26, "committed": {"0": 1}, "finished": []}
+{"t_ns": 387792029, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 387792029, "event": "batch", "batch": 27, "members": [{"req": 0, "tokens": 1, "kv_before": 2105, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 399271454, "event": "batch_done", "batch": 27, "committed": {"0": 1}, "finished": []}
+{"t_ns": 399271454, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 399271454, "event": "batch", "batch": 28, "members": [{"req": 0, "tokens": 1, "kv_before": 2106, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 410751007, "event": "batch_done", "batch": 28, "committed": {"0": 1}, "finished": []}
+{"t_ns": 410751007, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 410751007, "event": "batch", "batch": 29, "members": [{"req": 0, "tokens": 1, "kv_before": 2107, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 422230688, "event": "batch_done", "batch": 29, "committed": {"0": 1}, "finished": []}
+{"t_ns": 422230688, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 422230688, "event": "batch", "batch": 30, "members": [{"req": 0, "tokens": 1, "kv_before": 2108, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 433710529, "event": "batch_done", "batch": 30, "committed": {"0": 1}, "finished": []}
+{"t_ns": 433710529, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 433710529, "event": "batch", "batch": 31, "members": [{"req": 0, "tokens": 1, "kv_before": 2109, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 445190498, "event": "batch_done", "batch": 31, "committed": {"0": 1}, "finished": []}
+{"t_ns": 445190498, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 445190498, "event": "batch", "batch": 32, "members": [{"req": 0, "tokens": 1, "kv_before": 2110, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 456670595, "event": "batch_done", "batch": 32, "committed": {"0": 1}, "finished": []}
+{"t_ns": 456670595, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 456670595, "event": "batch", "batch": 33, "members": [{"req": 0, "tokens": 1, "kv_before": 2111, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 276824064, "free_blocks": 380}
+{"t_ns": 468150852, "event": "batch_done", "batch": 33, "committed": {"0": 1}, "finished": []}
+{"t_ns": 468150852, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [132, 132, 1], "held_blocks": 133}
+{"t_ns": 468150852, "event": "batch", "batch": 34, "members": [{"req": 0, "tokens": 1, "kv_before": 2112, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 479631237, "event": "batch_done", "batch": 34, "committed": {"0": 1}, "finished": []}
+{"t_ns": 479631237, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 479631237, "event": "batch", "batch": 35, "members": [{"req": 0, "tokens": 1, "kv_before": 2113, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 491111750, "event": "batch_done", "batch": 35, "committed": {"0": 1}, "finished": []}
+{"t_ns": 491111750, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 491111750, "event": "batch", "batch": 36, "members": [{"req": 0, "tokens": 1, "kv_before": 2114, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 502592423, "event": "batch_done", "batch": 36, "committed": {"0": 1}, "finished": []}
+{"t_ns": 502592423, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 502592423, "event": "batch", "batch": 37, "members": [{"req": 0, "tokens": 1, "kv_before": 2115, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 514073224, "event": "batch_done", "batch": 37, "committed": {"0": 1}, "finished": []}
+{"t_ns": 514073224, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 514073224, "event": "batch", "batch": 38, "members": [{"req": 0, "tokens": 1, "kv_before": 2116, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 525554185, "event": "batch_done", "batch": 38, "committed": {"0": 1}, "finished": []}
+{"t_ns": 525554185, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 525554185, "event": "batch", "batch": 39, "members": [{"req": 0, "tokens": 1, "kv_before": 2117, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 537035274, "event": "batch_done", "batch": 39, "committed": {"0": 1}, "finished": []}
+{"t_ns": 537035274, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 537035274, "event": "batch", "batch": 40, "members": [{"req": 0, "tokens": 1, "kv_before": 2118, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 548516491, "event": "batch_done", "batch": 40, "committed": {"0": 1}, "finished": []}
+{"t_ns": 548516491, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 548516491, "event": "batch", "batch": 41, "members": [{"req": 0, "tokens": 1, "kv_before": 2119, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 559997868, "event": "batch_done", "batch": 41, "committed": {"0": 1}, "finished": []}
+{"t_ns": 559997868, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 559997868, "event": "batch", "batch": 42, "members": [{"req": 0, "tokens": 1, "kv_before": 2120, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 571479373, "event": "batch_done", "batch": 42, "committed": {"0": 1}, "finished": []}
+{"t_ns": 571479373, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 571479373, "event": "batch", "batch": 43, "members": [{"req": 0, "tokens": 1, "kv_before": 2121, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 582961006, "event": "batch_done", "batch": 43, "committed": {"0": 1}, "finished": []}
+{"t_ns": 582961006, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 582961006, "event": "batch", "batch": 44, "members": [{"req": 0, "tokens": 1, "kv_before": 2122, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 594442799, "event": "batch_done", "batch": 44, "committed": {"0": 1}, "finished": []}
+{"t_ns": 594442799, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 594442799, "event": "batch", "batch": 45, "members": [{"req": 0, "tokens": 1, "kv_before": 2123, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 605924720, "event": "batch_done", "batch": 45, "committed": {"0": 1}, "finished": []}
+{"t_ns": 605924720, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 605924720, "event": "batch", "batch": 46, "members": [{"req": 0, "tokens": 1, "kv_before": 2124, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 617406769, "event": "batch_done", "batch": 46, "committed": {"0": 1}, "finished": []}
+{"t_ns": 617406769, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 617406769, "event": "batch", "batch": 47, "members": [{"req": 0, "tokens": 1, "kv_before": 2125, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 628888978, "event": "batch_done", "batch": 47, "committed": {"0": 1}, "finished": []}
+{"t_ns": 628888978, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 628888978, "event": "batch", "batch": 48, "members": [{"req": 0, "tokens": 1, "kv_before": 2126, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 640371315, "event": "batch_done", "batch": 48, "committed": {"0": 1}, "finished": []}
+{"t_ns": 640371315, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 640371315, "event": "batch", "batch": 49, "members": [{"req": 0, "tokens": 1, "kv_before": 2127, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 278921216, "free_blocks": 379}
+{"t_ns": 651853780, "event": "batch_done", "batch": 49, "committed": {"0": 1}, "finished": []}
+{"t_ns": 651853780, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [133, 133, 1], "held_blocks": 134}
+{"t_ns": 651853780, "event": "batch", "batch": 50, "members": [{"req": 0, "tokens": 1, "kv_before": 2128, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 663336405, "event": "batch_done", "batch": 50, "committed": {"0": 1}, "finished": []}
+{"t_ns": 663336405, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 663336405, "event": "batch", "batch": 51, "members": [{"req": 0, "tokens": 1, "kv_before": 2129, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 674819158, "event": "batch_done", "batch": 51, "committed": {"0": 1}, "finished": []}
+{"t_ns": 674819158, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 674819158, "event": "batch", "batch": 52, "members": [{"req": 0, "tokens": 1, "kv_before": 2130, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 686302039, "event": "batch_done", "batch": 52, "committed": {"0": 1}, "finished": []}
+{"t_ns": 686302039, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 686302039, "event": "batch", "batch": 53, "members": [{"req": 0, "tokens": 1, "kv_before": 2131, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 697785080, "event": "batch_done", "batch": 53, "committed": {"0": 1}, "finished": []}
+{"t_ns": 697785080, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 697785080, "event": "batch", "batch": 54, "members": [{"req": 0, "tokens": 1, "kv_before": 2132, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 709268249, "event": "batch_done", "batch": 54, "committed": {"0": 1}, "finished": []}
+{"t_ns": 709268249, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 709268249, "event": "batch", "batch": 55, "members": [{"req": 0, "tokens": 1, "kv_before": 2133, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 720751546, "event": "batch_done", "batch": 55, "committed": {"0": 1}, "finished": []}
+{"t_ns": 720751546, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 720751546, "event": "batch", "batch": 56, "members": [{"req": 0, "tokens": 1, "kv_before": 2134, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 732235003, "event": "batch_done", "batch": 56, "committed": {"0": 1}, "finished": []}
+{"t_ns": 732235003, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 732235003, "event": "batch", "batch": 57, "members": [{"req": 0, "tokens": 1, "kv_before": 2135, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 743718588, "event": "batch_done", "batch": 57, "committed": {"0": 1}, "finished": []}
+{"t_ns": 743718588, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 743718588, "event": "batch", "batch": 58, "members": [{"req": 0, "tokens": 1, "kv_before": 2136, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 755202301, "event": "batch_done", "batch": 58, "committed": {"0": 1}, "finished": []}
+{"t_ns": 755202301, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 755202301, "event": "batch", "batch": 59, "members": [{"req": 0, "tokens": 1, "kv_before": 2137, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 766686174, "event": "batch_done", "batch": 59, "committed": {"0": 1}, "finished": []}
+{"t_ns": 766686174, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 766686174, "event": "batch", "batch": 60, "members": [{"req": 0, "tokens": 1, "kv_before": 2138, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 778170175, "event": "batch_done", "batch": 60, "committed": {"0": 1}, "finished": []}
+{"t_ns": 778170175, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 778170175, "event": "batch", "batch": 61, "members": [{"req": 0, "tokens": 1, "kv_before": 2139, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 789654304, "event": "batch_done", "batch": 61, "committed": {"0": 1}, "finished": []}
+{"t_ns": 789654304, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 789654304, "event": "batch", "batch": 62, "members": [{"req": 0, "tokens": 1, "kv_before": 2140, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 801138593, "event": "batch_done", "batch": 62, "committed": {"0": 1}, "finished": []}
+{"t_ns": 801138593, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 801138593, "event": "batch", "batch": 63, "members": [{"req": 0, "tokens": 1, "kv_before": 2141, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 812623010, "event": "batch_done", "batch": 63, "committed": {"0": 1}, "finished": []}
+{"t_ns": 812623010, "event": "allocate", "req": 0, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 812623010, "event": "batch", "batch": 64, "members": [{"req": 0, "tokens": 1, "kv_before": 2142, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 281018368, "free_blocks": 378}
+{"t_ns": 824107555, "event": "batch_done", "batch": 64, "committed": {"0": 1}, "finished": [0]}
+{"t_ns": 1500107555, "event": "allocate", "req": 1, "ok": true, "new_tokens": 2048, "required_blocks": 128, "free_blocks": 512, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [134, 261, 128], "held_blocks": 128}
+{"t_ns": 1500107555, "event": "batch", "batch": 65, "members": [{"req": 1, "tokens": 2048, "kv_before": 0, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 547356672, "free_blocks": 384}
+{"t_ns": 1587902213, "event": "batch_done", "batch": 65, "committed": {"1": 0}, "finished": []}
+{"t_ns": 1587902213, "event": "allocate", "req": 1, "ok": true, "new_tokens": 32, "required_blocks": 2, "free_blocks": 384, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [262, 263, 2], "held_blocks": 130}
+{"t_ns": 1587902213, "event": "batch", "batch": 66, "members": [{"req": 1, "tokens": 32, "kv_before": 2048, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 551550976, "free_blocks": 382}
+{"t_ns": 1600959302, "event": "batch_done", "batch": 66, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1600959302, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 382, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [264, 264, 1], "held_blocks": 131}
+{"t_ns": 1600959302, "event": "batch", "batch": 67, "members": [{"req": 1, "tokens": 1, "kv_before": 2080, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1612435239, "event": "batch_done", "batch": 67, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1612435239, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1612435239, "event": "batch", "batch": 68, "members": [{"req": 1, "tokens": 1, "kv_before": 2081, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1623911336, "event": "batch_done", "batch": 68, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1623911336, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1623911336, "event": "batch", "batch": 69, "members": [{"req": 1, "tokens": 1, "kv_before": 2082, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1635387561, "event": "batch_done", "batch": 69, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1635387561, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1635387561, "event": "batch", "batch": 70, "members": [{"req": 1, "tokens": 1, "kv_before": 2083, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1646863914, "event": "batch_done", "batch": 70, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1646863914, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1646863914, "event": "batch", "batch": 71, "members": [{"req": 1, "tokens": 1, "kv_before": 2084, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1658340427, "event": "batch_done", "batch": 71, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1658340427, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1658340427, "event": "batch", "batch": 72, "members": [{"req": 1, "tokens": 1, "kv_before": 2085, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1669817068, "event": "batch_done", "batch": 72, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1669817068, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1669817068, "event": "batch", "batch": 73, "members": [{"req": 1, "tokens": 1, "kv_before": 2086, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1681293837, "event": "batch_done", "batch": 73, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1681293837, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1681293837, "event": "batch", "batch": 74, "members": [{"req": 1, "tokens": 1, "kv_before": 2087, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1692770766, "event": "batch_done", "batch": 74, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1692770766, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1692770766, "event": "batch", "batch": 75, "members": [{"req": 1, "tokens": 1, "kv_before": 2088, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1704247823, "event": "batch_done", "batch": 75, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1704247823, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1704247823, "event": "batch", "batch": 76, "members": [{"req": 1, "tokens": 1, "kv_before": 2089, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1715725008, "event": "batch_done", "batch": 76, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1715725008, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1715725008, "event": "batch", "batch": 77, "members": [{"req": 1, "tokens": 1, "kv_before": 2090, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1727202353, "event": "batch_done", "batch": 77, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1727202353, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1727202353, "event": "batch", "batch": 78, "members": [{"req": 1, "tokens": 1, "kv_before": 2091, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1738679826, "event": "batch_done", "batch": 78, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1738679826, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1738679826, "event": "batch", "batch": 79, "members": [{"req": 1, "tokens": 1, "kv_before": 2092, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1750157427, "event": "batch_done", "batch": 79, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1750157427, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1750157427, "event": "batch", "batch": 80, "members": [{"req": 1, "tokens": 1, "kv_before": 2093, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1761635188, "event": "batch_done", "batch": 80, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1761635188, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1761635188, "event": "batch", "batch": 81, "members": [{"req": 1, "tokens": 1, "kv_before": 2094, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1773113077, "event": "batch_done", "batch": 81, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1773113077, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 1773113077, "event": "batch", "batch": 82, "members": [{"req": 1, "tokens": 1, "kv_before": 2095, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 553648128, "free_blocks": 381}
+{"t_ns": 1784591094, "event": "batch_done", "batch": 82, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1784591094, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [265, 265, 1], "held_blocks": 132}
+{"t_ns": 1784591094, "event": "batch", "batch": 83, "members": [{"req": 1, "tokens": 1, "kv_before": 2096, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1796069271, "event": "batch_done", "batch": 83, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1796069271, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1796069271, "event": "batch", "batch": 84, "members": [{"req": 1, "tokens": 1, "kv_before": 2097, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1807547576, "event": "batch_done", "batch": 84, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1807547576, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1807547576, "event": "batch", "batch": 85, "members": [{"req": 1, "tokens": 1, "kv_before": 2098, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1819026009, "event": "batch_done", "batch": 85, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1819026009, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1819026009, "event": "batch", "batch": 86, "members": [{"req": 1, "tokens": 1, "kv_before": 2099, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1830504602, "event": "batch_done", "batch": 86, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1830504602, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1830504602, "event": "batch", "batch": 87, "members": [{"req": 1, "tokens": 1, "kv_before": 2100, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1841983323, "event": "batch_done", "batch": 87, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1841983323, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1841983323, "event": "batch", "batch": 88, "members": [{"req": 1, "tokens": 1, "kv_before": 2101, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1853462172, "event": "batch_done", "batch": 88, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1853462172, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1853462172, "event": "batch", "batch": 89, "members": [{"req": 1, "tokens": 1, "kv_before": 2102, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1864941181, "event": "batch_done", "batch": 89, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1864941181, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1864941181, "event": "batch", "batch": 90, "members": [{"req": 1, "tokens": 1, "kv_before": 2103, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1876420318, "event": "batch_done", "batch": 90, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1876420318, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1876420318, "event": "batch", "batch": 91, "members": [{"req": 1, "tokens": 1, "kv_before": 2104, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1887899583, "event": "batch_done", "batch": 91, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1887899583, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1887899583, "event": "batch", "batch": 92, "members": [{"req": 1, "tokens": 1, "kv_before": 2105, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1899379008, "event": "batch_done", "batch": 92, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1899379008, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1899379008, "event": "batch", "batch": 93, "members": [{"req": 1, "tokens": 1, "kv_before": 2106, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1910858561, "event": "batch_done", "batch": 93, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1910858561, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1910858561, "event": "batch", "batch": 94, "members": [{"req": 1, "tokens": 1, "kv_before": 2107, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1922338242, "event": "batch_done", "batch": 94, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1922338242, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1922338242, "event": "batch", "batch": 95, "members": [{"req": 1, "tokens": 1, "kv_before": 2108, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1933818083, "event": "batch_done", "batch": 95, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1933818083, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1933818083, "event": "batch", "batch": 96, "members": [{"req": 1, "tokens": 1, "kv_before": 2109, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1945298052, "event": "batch_done", "batch": 96, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1945298052, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1945298052, "event": "batch", "batch": 97, "members": [{"req": 1, "tokens": 1, "kv_before": 2110, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1956778149, "event": "batch_done", "batch": 97, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1956778149, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 1956778149, "event": "batch", "batch": 98, "members": [{"req": 1, "tokens": 1, "kv_before": 2111, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 555745280, "free_blocks": 380}
+{"t_ns": 1968258406, "event": "batch_done", "batch": 98, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1968258406, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [266, 266, 1], "held_blocks": 133}
+{"t_ns": 1968258406, "event": "batch", "batch": 99, "members": [{"req": 1, "tokens": 1, "kv_before": 2112, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 1979738791, "event": "batch_done", "batch": 99, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1979738791, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 1979738791, "event": "batch", "batch": 100, "members": [{"req": 1, "tokens": 1, "kv_before": 2113, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 1991219304, "event": "batch_done", "batch": 100, "committed": {"1": 1}, "finished": []}
+{"t_ns": 1991219304, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 1991219304, "event": "batch", "batch": 101, "members": [{"req": 1, "tokens": 1, "kv_before": 2114, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2002699977, "event": "batch_done", "batch": 101, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2002699977, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2002699977, "event": "batch", "batch": 102, "members": [{"req": 1, "tokens": 1, "kv_before": 2115, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2014180778, "event": "batch_done", "batch": 102, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2014180778, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2014180778, "event": "batch", "batch": 103, "members": [{"req": 1, "tokens": 1, "kv_before": 2116, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2025661739, "event": "batch_done", "batch": 103, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2025661739, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2025661739, "event": "batch", "batch": 104, "members": [{"req": 1, "tokens": 1, "kv_before": 2117, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2037142828, "event": "batch_done", "batch": 104, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2037142828, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2037142828, "event": "batch", "batch": 105, "members": [{"req": 1, "tokens": 1, "kv_before": 2118, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2048624045, "event": "batch_done", "batch": 105, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2048624045, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2048624045, "event": "batch", "batch": 106, "members": [{"req": 1, "tokens": 1, "kv_before": 2119, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2060105422, "event": "batch_done", "batch": 106, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2060105422, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2060105422, "event": "batch", "batch": 107, "members": [{"req": 1, "tokens": 1, "kv_before": 2120, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2071586927, "event": "batch_done", "batch": 107, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2071586927, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2071586927, "event": "batch", "batch": 108, "members": [{"req": 1, "tokens": 1, "kv_before": 2121, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2083068560, "event": "batch_done", "batch": 108, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2083068560, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2083068560, "event": "batch", "batch": 109, "members": [{"req": 1, "tokens": 1, "kv_before": 2122, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2094550353, "event": "batch_done", "batch": 109, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2094550353, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2094550353, "event": "batch", "batch": 110, "members": [{"req": 1, "tokens": 1, "kv_before": 2123, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2106032274, "event": "batch_done", "batch": 110, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2106032274, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2106032274, "event": "batch", "batch": 111, "members": [{"req": 1, "tokens": 1, "kv_before": 2124, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2117514323, "event": "batch_done", "batch": 111, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2117514323, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2117514323, "event": "batch", "batch": 112, "members": [{"req": 1, "tokens": 1, "kv_before": 2125, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2128996532, "event": "batch_done", "batch": 112, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2128996532, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2128996532, "event": "batch", "batch": 113, "members": [{"req": 1, "tokens": 1, "kv_before": 2126, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2140478869, "event": "batch_done", "batch": 113, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2140478869, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 2140478869, "event": "batch", "batch": 114, "members": [{"req": 1, "tokens": 1, "kv_before": 2127, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 557842432, "free_blocks": 379}
+{"t_ns": 2151961334, "event": "batch_done", "batch": 114, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2151961334, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [267, 267, 1], "held_blocks": 134}
+{"t_ns": 2151961334, "event": "batch", "batch": 115, "members": [{"req": 1, "tokens": 1, "kv_before": 2128, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2163443959, "event": "batch_done", "batch": 115, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2163443959, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2163443959, "event": "batch", "batch": 116, "members": [{"req": 1, "tokens": 1, "kv_before": 2129, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2174926712, "event": "batch_done", "batch": 116, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2174926712, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2174926712, "event": "batch", "batch": 117, "members": [{"req": 1, "tokens": 1, "kv_before": 2130, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2186409593, "event": "batch_done", "batch": 117, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2186409593, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2186409593, "event": "batch", "batch": 118, "members": [{"req": 1, "tokens": 1, "kv_before": 2131, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2197892634, "event": "batch_done", "batch": 118, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2197892634, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2197892634, "event": "batch", "batch": 119, "members": [{"req": 1, "tokens": 1, "kv_before": 2132, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2209375803, "event": "batch_done", "batch": 119, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2209375803, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2209375803, "event": "batch", "batch": 120, "members": [{"req": 1, "tokens": 1, "kv_before": 2133, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2220859100, "event": "batch_done", "batch": 120, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2220859100, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2220859100, "event": "batch", "batch": 121, "members": [{"req": 1, "tokens": 1, "kv_before": 2134, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2232342557, "event": "batch_done", "batch": 121, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2232342557, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2232342557, "event": "batch", "batch": 122, "members": [{"req": 1, "tokens": 1, "kv_before": 2135, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2243826142, "event": "batch_done", "batch": 122, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2243826142, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2243826142, "event": "batch", "batch": 123, "members": [{"req": 1, "tokens": 1, "kv_before": 2136, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2255309855, "event": "batch_done", "batch": 123, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2255309855, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2255309855, "event": "batch", "batch": 124, "members": [{"req": 1, "tokens": 1, "kv_before": 2137, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2266793728, "event": "batch_done", "batch": 124, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2266793728, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2266793728, "event": "batch", "batch": 125, "members": [{"req": 1, "tokens": 1, "kv_before": 2138, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2278277729, "event": "batch_done", "batch": 125, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2278277729, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2278277729, "event": "batch", "batch": 126, "members": [{"req": 1, "tokens": 1, "kv_before": 2139, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2289761858, "event": "batch_done", "batch": 126, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2289761858, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2289761858, "event": "batch", "batch": 127, "members": [{"req": 1, "tokens": 1, "kv_before": 2140, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2301246147, "event": "batch_done", "batch": 127, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2301246147, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2301246147, "event": "batch", "batch": 128, "members": [{"req": 1, "tokens": 1, "kv_before": 2141, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2312730564, "event": "batch_done", "batch": 128, "committed": {"1": 1}, "finished": []}
+{"t_ns": 2312730564, "event": "allocate", "req": 1, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 2312730564, "event": "batch", "batch": 129, "members": [{"req": 1, "tokens": 1, "kv_before": 2142, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 559939584, "free_blocks": 378}
+{"t_ns": 2324215109, "event": "batch_done", "batch": 129, "committed": {"1": 1}, "finished": [1]}
+{"t_ns": 3000215109, "event": "allocate", "req": 2, "ok": true, "new_tokens": 32, "required_blocks": 130, "free_blocks": 512, "pool_blocks": 512, "shared_hit_blocks": [0, 127, 128], "shared_hit_refcnt": [1], "lower_tier_tokens": 0, "new_blocks": [268, 269, 2], "held_blocks": 130}
+{"t_ns": 3000215109, "event": "batch", "batch": 130, "members": [{"req": 2, "tokens": 32, "kv_before": 2048, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 562036736, "free_blocks": 382}
+{"t_ns": 3013272198, "event": "batch_done", "batch": 130, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3013272198, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 382, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [270, 270, 1], "held_blocks": 131}
+{"t_ns": 3013272198, "event": "batch", "batch": 131, "members": [{"req": 2, "tokens": 1, "kv_before": 2080, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3024748135, "event": "batch_done", "batch": 131, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3024748135, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3024748135, "event": "batch", "batch": 132, "members": [{"req": 2, "tokens": 1, "kv_before": 2081, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3036224232, "event": "batch_done", "batch": 132, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3036224232, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3036224232, "event": "batch", "batch": 133, "members": [{"req": 2, "tokens": 1, "kv_before": 2082, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3047700457, "event": "batch_done", "batch": 133, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3047700457, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3047700457, "event": "batch", "batch": 134, "members": [{"req": 2, "tokens": 1, "kv_before": 2083, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3059176810, "event": "batch_done", "batch": 134, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3059176810, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3059176810, "event": "batch", "batch": 135, "members": [{"req": 2, "tokens": 1, "kv_before": 2084, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3070653323, "event": "batch_done", "batch": 135, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3070653323, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3070653323, "event": "batch", "batch": 136, "members": [{"req": 2, "tokens": 1, "kv_before": 2085, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3082129964, "event": "batch_done", "batch": 136, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3082129964, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3082129964, "event": "batch", "batch": 137, "members": [{"req": 2, "tokens": 1, "kv_before": 2086, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3093606733, "event": "batch_done", "batch": 137, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3093606733, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3093606733, "event": "batch", "batch": 138, "members": [{"req": 2, "tokens": 1, "kv_before": 2087, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3105083662, "event": "batch_done", "batch": 138, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3105083662, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3105083662, "event": "batch", "batch": 139, "members": [{"req": 2, "tokens": 1, "kv_before": 2088, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3116560719, "event": "batch_done", "batch": 139, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3116560719, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3116560719, "event": "batch", "batch": 140, "members": [{"req": 2, "tokens": 1, "kv_before": 2089, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3128037904, "event": "batch_done", "batch": 140, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3128037904, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3128037904, "event": "batch", "batch": 141, "members": [{"req": 2, "tokens": 1, "kv_before": 2090, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3139515249, "event": "batch_done", "batch": 141, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3139515249, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3139515249, "event": "batch", "batch": 142, "members": [{"req": 2, "tokens": 1, "kv_before": 2091, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3150992722, "event": "batch_done", "batch": 142, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3150992722, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3150992722, "event": "batch", "batch": 143, "members": [{"req": 2, "tokens": 1, "kv_before": 2092, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3162470323, "event": "batch_done", "batch": 143, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3162470323, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3162470323, "event": "batch", "batch": 144, "members": [{"req": 2, "tokens": 1, "kv_before": 2093, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3173948084, "event": "batch_done", "batch": 144, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3173948084, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3173948084, "event": "batch", "batch": 145, "members": [{"req": 2, "tokens": 1, "kv_before": 2094, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3185425973, "event": "batch_done", "batch": 145, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3185425973, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 131}
+{"t_ns": 3185425973, "event": "batch", "batch": 146, "members": [{"req": 2, "tokens": 1, "kv_before": 2095, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 564133888, "free_blocks": 381}
+{"t_ns": 3196903990, "event": "batch_done", "batch": 146, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3196903990, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 381, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [271, 271, 1], "held_blocks": 132}
+{"t_ns": 3196903990, "event": "batch", "batch": 147, "members": [{"req": 2, "tokens": 1, "kv_before": 2096, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3208382167, "event": "batch_done", "batch": 147, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3208382167, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3208382167, "event": "batch", "batch": 148, "members": [{"req": 2, "tokens": 1, "kv_before": 2097, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3219860472, "event": "batch_done", "batch": 148, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3219860472, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3219860472, "event": "batch", "batch": 149, "members": [{"req": 2, "tokens": 1, "kv_before": 2098, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3231338905, "event": "batch_done", "batch": 149, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3231338905, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3231338905, "event": "batch", "batch": 150, "members": [{"req": 2, "tokens": 1, "kv_before": 2099, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3242817498, "event": "batch_done", "batch": 150, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3242817498, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3242817498, "event": "batch", "batch": 151, "members": [{"req": 2, "tokens": 1, "kv_before": 2100, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3254296219, "event": "batch_done", "batch": 151, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3254296219, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3254296219, "event": "batch", "batch": 152, "members": [{"req": 2, "tokens": 1, "kv_before": 2101, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3265775068, "event": "batch_done", "batch": 152, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3265775068, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3265775068, "event": "batch", "batch": 153, "members": [{"req": 2, "tokens": 1, "kv_before": 2102, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3277254077, "event": "batch_done", "batch": 153, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3277254077, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3277254077, "event": "batch", "batch": 154, "members": [{"req": 2, "tokens": 1, "kv_before": 2103, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3288733214, "event": "batch_done", "batch": 154, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3288733214, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3288733214, "event": "batch", "batch": 155, "members": [{"req": 2, "tokens": 1, "kv_before": 2104, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3300212479, "event": "batch_done", "batch": 155, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3300212479, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3300212479, "event": "batch", "batch": 156, "members": [{"req": 2, "tokens": 1, "kv_before": 2105, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3311691904, "event": "batch_done", "batch": 156, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3311691904, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3311691904, "event": "batch", "batch": 157, "members": [{"req": 2, "tokens": 1, "kv_before": 2106, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3323171457, "event": "batch_done", "batch": 157, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3323171457, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3323171457, "event": "batch", "batch": 158, "members": [{"req": 2, "tokens": 1, "kv_before": 2107, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3334651138, "event": "batch_done", "batch": 158, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3334651138, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3334651138, "event": "batch", "batch": 159, "members": [{"req": 2, "tokens": 1, "kv_before": 2108, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3346130979, "event": "batch_done", "batch": 159, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3346130979, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3346130979, "event": "batch", "batch": 160, "members": [{"req": 2, "tokens": 1, "kv_before": 2109, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3357610948, "event": "batch_done", "batch": 160, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3357610948, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3357610948, "event": "batch", "batch": 161, "members": [{"req": 2, "tokens": 1, "kv_before": 2110, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3369091045, "event": "batch_done", "batch": 161, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3369091045, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 132}
+{"t_ns": 3369091045, "event": "batch", "batch": 162, "members": [{"req": 2, "tokens": 1, "kv_before": 2111, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 566231040, "free_blocks": 380}
+{"t_ns": 3380571302, "event": "batch_done", "batch": 162, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3380571302, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 380, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [272, 272, 1], "held_blocks": 133}
+{"t_ns": 3380571302, "event": "batch", "batch": 163, "members": [{"req": 2, "tokens": 1, "kv_before": 2112, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3392051687, "event": "batch_done", "batch": 163, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3392051687, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3392051687, "event": "batch", "batch": 164, "members": [{"req": 2, "tokens": 1, "kv_before": 2113, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3403532200, "event": "batch_done", "batch": 164, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3403532200, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3403532200, "event": "batch", "batch": 165, "members": [{"req": 2, "tokens": 1, "kv_before": 2114, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3415012873, "event": "batch_done", "batch": 165, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3415012873, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3415012873, "event": "batch", "batch": 166, "members": [{"req": 2, "tokens": 1, "kv_before": 2115, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3426493674, "event": "batch_done", "batch": 166, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3426493674, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3426493674, "event": "batch", "batch": 167, "members": [{"req": 2, "tokens": 1, "kv_before": 2116, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3437974635, "event": "batch_done", "batch": 167, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3437974635, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3437974635, "event": "batch", "batch": 168, "members": [{"req": 2, "tokens": 1, "kv_before": 2117, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3449455724, "event": "batch_done", "batch": 168, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3449455724, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3449455724, "event": "batch", "batch": 169, "members": [{"req": 2, "tokens": 1, "kv_before": 2118, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3460936941, "event": "batch_done", "batch": 169, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3460936941, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3460936941, "event": "batch", "batch": 170, "members": [{"req": 2, "tokens": 1, "kv_before": 2119, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3472418318, "event": "batch_done", "batch": 170, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3472418318, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3472418318, "event": "batch", "batch": 171, "members": [{"req": 2, "tokens": 1, "kv_before": 2120, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3483899823, "event": "batch_done", "batch": 171, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3483899823, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3483899823, "event": "batch", "batch": 172, "members": [{"req": 2, "tokens": 1, "kv_before": 2121, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3495381456, "event": "batch_done", "batch": 172, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3495381456, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3495381456, "event": "batch", "batch": 173, "members": [{"req": 2, "tokens": 1, "kv_before": 2122, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3506863249, "event": "batch_done", "batch": 173, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3506863249, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3506863249, "event": "batch", "batch": 174, "members": [{"req": 2, "tokens": 1, "kv_before": 2123, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3518345170, "event": "batch_done", "batch": 174, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3518345170, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3518345170, "event": "batch", "batch": 175, "members": [{"req": 2, "tokens": 1, "kv_before": 2124, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3529827219, "event": "batch_done", "batch": 175, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3529827219, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3529827219, "event": "batch", "batch": 176, "members": [{"req": 2, "tokens": 1, "kv_before": 2125, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3541309428, "event": "batch_done", "batch": 176, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3541309428, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3541309428, "event": "batch", "batch": 177, "members": [{"req": 2, "tokens": 1, "kv_before": 2126, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3552791765, "event": "batch_done", "batch": 177, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3552791765, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 133}
+{"t_ns": 3552791765, "event": "batch", "batch": 178, "members": [{"req": 2, "tokens": 1, "kv_before": 2127, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 568328192, "free_blocks": 379}
+{"t_ns": 3564274230, "event": "batch_done", "batch": 178, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3564274230, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 1, "free_blocks": 379, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [273, 273, 1], "held_blocks": 134}
+{"t_ns": 3564274230, "event": "batch", "batch": 179, "members": [{"req": 2, "tokens": 1, "kv_before": 2128, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3575756855, "event": "batch_done", "batch": 179, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3575756855, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3575756855, "event": "batch", "batch": 180, "members": [{"req": 2, "tokens": 1, "kv_before": 2129, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3587239608, "event": "batch_done", "batch": 180, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3587239608, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3587239608, "event": "batch", "batch": 181, "members": [{"req": 2, "tokens": 1, "kv_before": 2130, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3598722489, "event": "batch_done", "batch": 181, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3598722489, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3598722489, "event": "batch", "batch": 182, "members": [{"req": 2, "tokens": 1, "kv_before": 2131, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3610205530, "event": "batch_done", "batch": 182, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3610205530, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3610205530, "event": "batch", "batch": 183, "members": [{"req": 2, "tokens": 1, "kv_before": 2132, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3621688699, "event": "batch_done", "batch": 183, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3621688699, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3621688699, "event": "batch", "batch": 184, "members": [{"req": 2, "tokens": 1, "kv_before": 2133, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3633171996, "event": "batch_done", "batch": 184, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3633171996, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3633171996, "event": "batch", "batch": 185, "members": [{"req": 2, "tokens": 1, "kv_before": 2134, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3644655453, "event": "batch_done", "batch": 185, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3644655453, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3644655453, "event": "batch", "batch": 186, "members": [{"req": 2, "tokens": 1, "kv_before": 2135, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3656139038, "event": "batch_done", "batch": 186, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3656139038, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3656139038, "event": "batch", "batch": 187, "members": [{"req": 2, "tokens": 1, "kv_before": 2136, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3667622751, "event": "batch_done", "batch": 187, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3667622751, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3667622751, "event": "batch", "batch": 188, "members": [{"req": 2, "tokens": 1, "kv_before": 2137, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3679106624, "event": "batch_done", "batch": 188, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3679106624, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3679106624, "event": "batch", "batch": 189, "members": [{"req": 2, "tokens": 1, "kv_before": 2138, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3690590625, "event": "batch_done", "batch": 189, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3690590625, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3690590625, "event": "batch", "batch": 190, "members": [{"req": 2, "tokens": 1, "kv_before": 2139, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3702074754, "event": "batch_done", "batch": 190, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3702074754, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3702074754, "event": "batch", "batch": 191, "members": [{"req": 2, "tokens": 1, "kv_before": 2140, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3713559043, "event": "batch_done", "batch": 191, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3713559043, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3713559043, "event": "batch", "batch": 192, "members": [{"req": 2, "tokens": 1, "kv_before": 2141, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3725043460, "event": "batch_done", "batch": 192, "committed": {"2": 1}, "finished": []}
+{"t_ns": 3725043460, "event": "allocate", "req": 2, "ok": true, "new_tokens": 1, "required_blocks": 0, "free_blocks": 378, "pool_blocks": 512, "shared_hit_blocks": [], "shared_hit_refcnt": [], "lower_tier_tokens": 0, "new_blocks": [], "held_blocks": 134}
+{"t_ns": 3725043460, "event": "batch", "batch": 193, "members": [{"req": 2, "tokens": 1, "kv_before": 2142, "draft_tokens": 0}], "kv_load_bytes": 0, "npu_used_bytes": 570425344, "free_blocks": 378}
+{"t_ns": 3736528005, "event": "batch_done", "batch": 193, "committed": {"2": 1}, "finished": [2]}
