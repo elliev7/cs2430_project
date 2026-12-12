@@ -3,15 +3,15 @@ run_arms.py -- the evaluation sweep. One JSON line per (prompt, arm, knobs, bloc
 
 Examples
   # baseline reproduction (HBM only): autoregressive (block 1) vs DFlash (block 16)
-  python -m experiments.run_arms --dataset gsm8k --max-samples 16 --arms hbm --block-sizes 1,16 \
+  python -m experiments.run_arms --dataset gsm8k --max-samples 16 --arms all_gpu --block-sizes 1,16 \
       --max-new-tokens 512 --out results/repro_gsm8k.jsonl
 
   # four arms at a long context, AR and speculative
   python -m experiments.run_arms --dataset speed:throughput_8k --max-samples 8 \
-      --arms hbm,hf_offload,ondemand,ours --block-sizes 1,16 --out results/arms_8k.jsonl
+      --arms all_gpu,hf_roundtrip_copy,copy_on_demand,copy_prefetch --block-sizes 1,16 --out results/arms_8k.jsonl
 
   # offload-fraction sweep for the break-even plot (R = layers kept in HBM)
-  python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 6 --arms ours \
+  python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 6 --arms copy_prefetch \
       --resident-layers 0,9,18,27 --block-sizes 1,16 --out results/sweep_16k.jsonl
 """
 
@@ -25,6 +25,7 @@ import time
 import torch
 
 from kvoffload import cache as ko
+from kvoffload.arms import canonical
 
 SPEED_MASK = "FULL BENCHMARK DATA SHOULD BE FETCHED"
 
@@ -55,8 +56,8 @@ def load_prompts(name, n):
 
 def arm_grid(args):
     grid = []
-    for arm in args.arms.split(","):
-        if arm == "ours":
+    for arm in map(canonical, args.arms.split(",")):
+        if arm == "copy_prefetch":
             for r in [int(x) for x in args.resident_layers.split(",")]:
                 for s in [int(x) for x in args.num_slots.split(",")]:
                     for phase in [int(x) for x in args.phase_prefetch.split(",")]:
@@ -69,7 +70,7 @@ def arm_grid(args):
                     grid.append((arm, dict(resident_layers=r, tail_keep=args.tail_keep,
                                            flush_chunk=args.flush_chunk, resident_mode=args.resident_mode,
                                            split_attn=bool(split))))
-        elif arm == "ondemand":
+        elif arm == "copy_on_demand":
             grid.append((arm, dict(tail_keep=args.tail_keep, flush_chunk=args.flush_chunk)))
         else:
             grid.append((arm, {}))
@@ -84,7 +85,7 @@ def main():
     p.add_argument("--max-samples", type=int, default=8)
     p.add_argument("--max-new-tokens", type=int, default=256)
     p.add_argument("--block-sizes", default="16", help="1 = autoregressive baseline")
-    p.add_argument("--arms", default="hbm,hf_offload,ondemand,ours")
+    p.add_argument("--arms", default="all_gpu,hf_roundtrip_copy,copy_on_demand,copy_prefetch")
     p.add_argument("--resident-layers", default="0")
     p.add_argument("--resident-mode", default="first", help="which R layers stay in HBM: first | last")
     p.add_argument("--num-slots", default="2")
@@ -106,7 +107,7 @@ def main():
                    "compare only against another run with the same --compile. Measured 8k, 1 prompt: first differing generated token is #2 (index 7918 of 8035 incl. 7916 prompt tokens); inductor emulate_precision_casts=True does not restore the stock hash")
     p.add_argument("--cuda-graph", action="store_true",
                    help="replay the target forward as CUDA graphs per (q_len, 256-token KV bucket) (step_opt.GraphTarget). "
-                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. ours/ondemand with "
+                   "Needs --attn dflash_gqa_fold --prealloc; arms all_gpu, copy_prefetch with all layers resident, zerocopy. copy_prefetch/copy_on_demand with "
                    "offloaded layers and --zc-split 1 (split attention) RAISE under this flag. Off by default")
     p.add_argument("--out", default="results/run.jsonl")
     p.add_argument("--device", default="cuda:0")
@@ -150,7 +151,7 @@ def main():
     reference = {}  # (prompt idx, block size) -> hash of HBM output
     with open(args.out, "a") as f:
         for arm, knobs in arm_grid(args):
-            if args.prealloc and arm in ("hbm", "ondemand", "ours", "zerocopy"):
+            if args.prealloc and arm in ("all_gpu", "copy_on_demand", "copy_prefetch", "zerocopy"):
                 knobs = {**knobs, "prealloc": True}
             hook = ko.install(target, arm, max_len=max_len, **knobs)
             if graph:
@@ -171,7 +172,7 @@ def main():
                                              temperature=0.0, block_size=bs, return_stats=True)
                     wall = time.perf_counter() - t0
                     out_hash = hashlib.sha1(res.output_ids.cpu().numpy().tobytes()).hexdigest()[:12]
-                    if arm == "hbm":
+                    if arm == "all_gpu":
                         reference[(i, bs)] = out_hash
                     steps = max(1, len(res.acceptance_lengths))
                     row = {

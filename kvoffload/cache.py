@@ -6,18 +6,26 @@ module-level helper `_make_cache(config)`. `install()` swaps that helper so the
 *target* (verifier) cache becomes one of the arms below, while the drafter
 cache stays a stock on-GPU DynamicCache. No edits to the DFlash repo.
 
-Arms
-  hbm         stock DynamicCache, everything in HBM (baseline)
-  hf_offload  transformers' built-in offloading DynamicCache: every forward
-              streams each layer's full KV in (H2D) AND back out (D2H),
-              including the speculative block that is later rejected
-  ondemand    our cache with 1 staging slot, no phase prefetch: each offloaded
-              layer's prefix is fetched when the layer needs it (stall)
-  ours        our cache with N staging slots (layer-ahead pipelining) plus
-              phase-aware prefetch: the first N layers are fetched at the
-              verify->draft boundary, overlapping the drafter's forward
+Arms (names are defined in arms.py)
+  all_gpu            stock DynamicCache, everything in GPU memory (baseline)
+  hf_roundtrip_copy  transformers' built-in offloading DynamicCache: every forward
+                     copies each layer's full KV in (H2D) AND back out (D2H),
+                     including the speculative block that is later rejected
+  copy_on_demand     host-resident prefix, 1 staging slot, no prefetch: each
+                     offloaded layer's prefix is copied in when the layer needs it
+                     (the step stalls on the copy)
+  copy_prefetch      host-resident prefix, N staging slots: layers are copied in
+                     ahead of use (layer-ahead pipelining), and the first N copies
+                     start at the verify->draft boundary so they overlap the
+                     drafter's forward
+  zerocopy           no staging slots and no H2D copies: the offloaded layers' KV
+                     lives in pinned host memory that is mapped into the GPU
+                     address space (hostmem.py), and the attention kernel reads it
+                     in place over the link. New tokens are written straight into
+                     the host buffer. h2d_bytes then counts bytes the kernel read
+                     in place (= link traffic).
 
-What "ours" does differently from hf_offload
+What copy_on_demand and copy_prefetch do differently from hf_roundtrip_copy
   * Canonical copy of the accepted prefix lives in pinned host memory and is
     append-only, so old tokens are never written back again.
   * New KV (the 16-token speculative block) lands in a small GPU tail.
@@ -25,17 +33,10 @@ What "ours" does differently from hf_offload
     crosses the link (writeback suppression). Only accepted tokens beyond
     `tail_keep` are flushed D2H, in chunks of >= `flush_chunk`.
   * The GPU holds `num_slots` reusable staging buffers instead of one buffer
-    per layer, so the KV footprint in HBM is ~num_slots/num_layers of HBM-only.
-  * `resident_layers` keeps R layers fully in HBM: this is the
+    per layer, so the KV footprint on the GPU is ~num_slots/num_layers of all_gpu.
+  * `resident_layers` keeps R layers fully on the GPU: this is the
     offload-fraction knob for the break-even sweep. `resident_mode` picks
     which R ("first" gives the prefetch pipeline slack, "last" gives none).
-
-  zerocopy    (GH200 follow-up, DirectKV-style) no staging slots and no H2D
-              copies at all: the offloaded layers' KV lives in pinned host
-              memory that is mapped into the GPU address space (hostmem.py),
-              and the attention kernel reads it in place over the link. New
-              tokens are written straight into the host buffer. h2d_bytes
-              then counts bytes the kernel read in place (= link traffic).
 
 Limitations (fine for a midterm prototype, say so in the report)
   * Batch size 1 and full-attention models only (Qwen3, Llama), which is what
@@ -52,7 +53,8 @@ import torch
 from transformers import DynamicCache
 from transformers.cache_utils import Cache, DynamicLayer
 
-ARMS = ("hbm", "hf_offload", "ondemand", "ours", "zerocopy")
+from kvoffload.arms import ARMS, canonical
+
 
 
 # ---------------------------------------------------------------------------
@@ -123,7 +125,7 @@ def kv_bytes_per_token(config, dtype=torch.bfloat16) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Arm: hf_offload (transformers' built-in offloading, with byte counters)
+# Arm: hf_roundtrip_copy (transformers' built-in offloading, with byte counters)
 # ---------------------------------------------------------------------------
 
 class _CountingDynamicLayer(DynamicLayer):
@@ -155,7 +157,7 @@ def _make_hf_offload_cache(config, stats):
 
 
 # ---------------------------------------------------------------------------
-# Arms: ondemand / ours
+# Arms: copy_on_demand / copy_prefetch
 # ---------------------------------------------------------------------------
 
 class StaticStep:
@@ -704,21 +706,22 @@ class OffloadedKVCache(Cache):
 # ---------------------------------------------------------------------------
 
 def make_cache(arm, config, *, device, dtype=torch.bfloat16, max_len=None, stats=None, **knobs):
+    arm = canonical(arm)
     stats = stats if stats is not None else OffloadStats()
-    if arm == "hbm":
+    if arm == "all_gpu":
         if knobs.get("prealloc"):
             if max_len is None:
-                raise ValueError("max_len is required for hbm with prealloc")
+                raise ValueError("max_len is required for all_gpu with prealloc")
             num_layers, _, _ = _kv_geometry(config)
             cache = Cache(layers=[PreallocLayer(max_len) for _ in range(num_layers)])
         else:
             cache = DynamicCache(config=config)
-    elif arm == "hf_offload":
+    elif arm == "hf_roundtrip_copy":
         cache = _make_hf_offload_cache(config, stats)
-    elif arm in ("ondemand", "ours", "zerocopy"):
+    elif arm in ("copy_on_demand", "copy_prefetch", "zerocopy"):
         if max_len is None:
             raise ValueError("max_len is required for offloaded arms")
-        if arm == "ondemand":
+        if arm == "copy_on_demand":
             knobs = {**knobs, "num_slots": 1, "phase_prefetch": False}
         if arm == "zerocopy":
             knobs = {**knobs, "zerocopy": True, "num_slots": 0, "phase_prefetch": False}

@@ -5,6 +5,8 @@ import os
 
 import pandas as pd
 
+from kvoffload.arms import canonical
+
 OUT = "results/followups_summary.md"
 parts = ["# GH200 follow-up runs\n"]
 
@@ -13,7 +15,10 @@ def load(pattern):
     files = sorted(glob.glob(pattern))
     if not files:
         return None
-    return pd.concat([pd.read_json(f, lines=True).assign(file=os.path.basename(f)) for f in files], ignore_index=True)
+    df = pd.concat([pd.read_json(f, lines=True).assign(file=os.path.basename(f)) for f in files], ignore_index=True)
+    if "arm" in df:
+        df["arm"] = df["arm"].map(canonical)
+    return df
 
 
 runs = load("results/zc_*.jsonl")

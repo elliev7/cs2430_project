@@ -165,7 +165,7 @@ def main():
     attn_impl = getattr(target.config, "_attn_implementation", None)
     print(f"{len(prompts)} prompts, {len(layers)} layers, attention implementation {attn_impl}, device {device}")
 
-    hook = ko.install(target, "hbm", max_len=max_len)  # identical cache path to run_arms.py
+    hook = ko.install(target, "all_gpu", max_len=max_len)  # identical cache path to run_arms.py
     timer = LayerTimer(layers, cuda=on_gpu)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     with open(args.out, "a") as f:

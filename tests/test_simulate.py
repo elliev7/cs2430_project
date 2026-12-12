@@ -126,7 +126,7 @@ def test_measured_layer_times_path_end_to_end(tmp_path):
     if not os.path.exists(runs) or not glob.glob(lb):
         pytest.skip("saved L40S inputs not present")
     df = analyze.load_runs([runs])
-    hbm = df[df.arm == "hbm"]
+    hbm = df[df.arm == "all_gpu"]
     lt = tmp_path / "layer_times_16k.jsonl"
     rng = np.random.default_rng(1)
     with open(lt, "w") as f:

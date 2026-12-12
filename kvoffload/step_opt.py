@@ -79,8 +79,8 @@ class GraphTarget:
     tensor `start + arange(q)`, and attention runs over the first L rows (L = bucket ceiling) with
     a mask built on the device from `start`, so rows past the real length contribute exactly 0.
     Needs --attn dflash_gqa_fold (the only attention function with a padded-mask path) and
-    --prealloc. Supported arms: hbm, ours with all layers resident (e.g. ours:36), zerocopy
-    (no split attention). NOT supported: ours/ondemand with offloaded layers (the H2D copies are
+    --prealloc. Supported arms: all_gpu, copy_prefetch with all layers resident (e.g. copy_prefetch:36), zerocopy
+    (no split attention). NOT supported: copy_prefetch/copy_on_demand with offloaded layers (the H2D copies are
     sized by a Python host_len that changes every step, and the side-stream pipeline is not captured).
 
     Python state that replay skips is advanced by hand (`advance`) after each replay. The first call of
@@ -129,8 +129,8 @@ class GraphTarget:
     @torch.inference_mode()
     def _check(self, cache):
         if any(isinstance(l, self.ko.HostOffloadLayer) for l in cache.layers) and not getattr(cache, "zerocopy", False):
-            raise SystemExit("--cuda-graph: the copy pipeline (ours/ondemand with offloaded layers) is not supported; "
-                             "use hbm, ours:36 or zerocopy")
+            raise SystemExit("--cuda-graph: the copy pipeline (copy_prefetch/copy_on_demand with offloaded layers) is not supported; "
+                             "use all_gpu, copy_prefetch:36 or zerocopy")
         for l in cache.layers:  # padded rows are attended with weight 0: they must not hold NaN garbage
             if isinstance(l, self.ko.HostOffloadLayer):
                 getattr(l.host_k, "cpu_view", l.host_k).zero_()

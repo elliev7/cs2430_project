@@ -86,7 +86,7 @@ def load_layer_times(path, runs):
     lt = pd.read_json(path, lines=True)
     lt["mode"] = np.where(lt.block_size == 1, "ordinary", "speculative")
     table, mismatched = {}, []
-    hbm = runs[runs.arm == "hbm"].set_index(["mode", "prompt_idx"])
+    hbm = runs[runs.arm == "all_gpu"].set_index(["mode", "prompt_idx"])
     for (mode, pi), g in lt.groupby(["mode", "prompt_idx"]):
         g = g.sort_values("layer")
         if list(g.layer) != list(range(LAYERS)):
@@ -103,11 +103,11 @@ def load_layer_times(path, runs):
 class Simulator:
     def __init__(self, df, b, slots, c_attn_of, attn_scale=1.0):
         """c_attn_of(mode, prompt_idx, n_ctx) -> c_attn[L] in ms."""
-        hbm = df[df.arm == "hbm"]
+        hbm = df[df.arm == "all_gpu"]
         self.b, self.slots, self.attn_scale = b, slots, attn_scale
         self.prompts = {m: [(int(r.prompt_idx), float(r.step_ms), float(r.tau), float(r.n_ctx))
                             for r in g.itertuples()] for m, g in hbm.groupby("mode")}
-        r0 = df[(df.arm == "ours") & (df.R == 0)].offload_fraction
+        r0 = df[(df.arm == "copy_prefetch") & (df.R == 0)].offload_fraction
         self.f_full = float(r0.mean()) if len(r0) else 1.0
         self.c_attn_of = c_attn_of
         self.clamped = set()  # (mode, prompt, layer) whose c_attn exceeded T/L (clamped to T/L)
@@ -214,7 +214,7 @@ def main(argv=None):
     batch_sizes = [int(x) for x in args.batch_sizes.split(",")]
 
     df = load_runs(args.runs)
-    hbm = df[df.arm == "hbm"]
+    hbm = df[df.arm == "all_gpu"]
     if set(hbm["mode"]) != {"ordinary", "speculative"}:
         raise SystemExit("need all-GPU (hbm) runs at block sizes 1 and 16")
     b = int(df.kv_bytes_per_token.iloc[0])

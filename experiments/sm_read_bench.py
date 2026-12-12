@@ -4,7 +4,7 @@ sm_read_bench.py -- can SMs read host memory in place at link speed? (the Direct
   python -m experiments.sm_read_bench            # writes results/sm_read_<gpu>.csv, ~2 min
 
 Measures with CUDA events on one GPU:
-  dma_h2d     copy engine, pinned host -> HBM (what the `ours` arm does)             -> beta_dma
+  dma_h2d     copy engine, pinned host -> HBM (what the `copy_prefetch` arm does)             -> beta_dma
   sm_read     a kernel reading a GPU-mapped host buffer (hostmem.read_reduce), vs #blocks -> beta_sm
   sm_write    SM writes into mapped host memory (zerocopy's tail append / prefill store)
   sdpa        torch SDPA (the op the zerocopy arm runs) with K/V in HBM vs in mapped host memory,

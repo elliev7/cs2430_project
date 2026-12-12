@@ -1,5 +1,5 @@
 """GPU test for step_opt.GraphTarget (CUDA graphs): tiny Qwen3, prefill + q_len 1/16 steps with random
-rollback, logits replayed from graphs vs the same model run eagerly, for hbm/prealloc, ours with all
+rollback, logits replayed from graphs vs the same model run eagerly, for all_gpu/prealloc, copy_prefetch with all
 layers resident, zerocopy; with and without --compile; two generations on one reused cache; 64-token
 buckets so several graphs are captured. Skips (exit 0, says so) without CUDA.   python -m tests.test_graph"""
 import sys
@@ -19,8 +19,8 @@ def main():
         return
     dev, dt = tk.DEVICE, tk.DTYPE
     mk = {
-        "hbm/prealloc": lambda m: ko.make_cache("hbm", m.config, device=dev, dtype=dt, max_len=1024, prealloc=True),
-        "ours/R=6": lambda m: ko.make_cache("ours", m.config, device=dev, dtype=dt, max_len=1024, resident_layers=6, prealloc=True),
+        "all_gpu/prealloc": lambda m: ko.make_cache("all_gpu", m.config, device=dev, dtype=dt, max_len=1024, prealloc=True),
+        "copy_prefetch/R=6": lambda m: ko.make_cache("copy_prefetch", m.config, device=dev, dtype=dt, max_len=1024, resident_layers=6, prealloc=True),
         "zerocopy/R=0": lambda m: ko.make_cache("zerocopy", m.config, device=dev, dtype=dt, max_len=1024, tail_keep=0, flush_chunk=0),
     }
     bad = False

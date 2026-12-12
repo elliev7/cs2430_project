@@ -58,7 +58,7 @@ stage_pilot() {    # 2 prompts at 16k through every arm: catches crashes/OOM and
   local out=results/pilot/pilot_16k.jsonl
   rm -f "$out"
   $RUN --dataset speed:throughput_16k --max-samples 2 \
-       --arms hbm,hf_offload,ondemand,ours --block-sizes 1,16 --out "$out"
+       --arms all_gpu,hf_roundtrip_copy,copy_on_demand,copy_prefetch --block-sizes 1,16 --out "$out"
   python - "$out" <<'EOF'
 import json, sys
 rows = [json.loads(l) for l in open(sys.argv[1])]
@@ -79,7 +79,7 @@ EOF
 
 stage_repro() {    # report: "Baseline reproduction" -- AR (block 1) vs DFlash (block 16), HBM only
   rm -f results/repro_gsm8k.jsonl
-  $RUN --dataset gsm8k --max-samples 16 --arms hbm --block-sizes 1,16 \
+  $RUN --dataset gsm8k --max-samples 16 --arms all_gpu --block-sizes 1,16 \
        --out results/repro_gsm8k.jsonl
 }
 
@@ -87,7 +87,7 @@ stage_arms() {     # full offload (R=0), all four arms, AR and spec, each contex
   for c in $CTXS; do
     rm -f "results/arms_$c.jsonl"
     $RUN --dataset "speed:throughput_$c" --max-samples "$N_ARMS" \
-         --arms hbm,hf_offload,ondemand,ours --block-sizes 1,16 --out "results/arms_$c.jsonl"
+         --arms all_gpu,hf_roundtrip_copy,copy_on_demand,copy_prefetch --block-sizes 1,16 --out "results/arms_$c.jsonl"
   done
 }
 
@@ -95,7 +95,7 @@ stage_sweep() {    # Fig. 1 (fig3_breakeven.png): sweep resident layers R -> off
   for c in $CTXS; do
     rm -f "results/sweep_$c.jsonl"
     $RUN --dataset "speed:throughput_$c" --max-samples "$N_SWEEP" \
-         --arms hbm,ours --resident-layers "$RESIDENT" --block-sizes 1,16 \
+         --arms all_gpu,copy_prefetch --resident-layers "$RESIDENT" --block-sizes 1,16 \
          --out "results/sweep_$c.jsonl"
   done
 }
@@ -103,14 +103,14 @@ stage_sweep() {    # Fig. 1 (fig3_breakeven.png): sweep resident layers R -> off
 stage_ablate() {   # does layer-ahead (slots) and phase-aware prefetch actually help? 16k, spec only
   rm -f results/ablate_16k.jsonl
   $RUN --dataset speed:throughput_16k --max-samples "$N_ABL" \
-       --arms hbm,ours --num-slots 1,2,3 --phase-prefetch 0,1 --block-sizes 16 \
+       --arms all_gpu,copy_prefetch --num-slots 1,2,3 --phase-prefetch 0,1 --block-sizes 16 \
        --out results/ablate_16k.jsonl
 }
 
 stage_nsys() {     # optional, not in the default list: one Nsight Systems trace showing overlap
   command -v nsys >/dev/null || { echo "nsys not installed; skipping (apt install nsight-systems-cli)"; return; }
   nsys profile -o results/pilot/nsys_16k --force-overwrite true --trace cuda,nvtx \
-    python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 1 --arms ours \
+    python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 1 --arms copy_prefetch \
       --block-sizes 16 --max-new-tokens 64 --out results/pilot/nsys.jsonl
   echo "copy results/pilot/nsys_16k.nsys-rep to a laptop and open it in Nsight Systems"
 }

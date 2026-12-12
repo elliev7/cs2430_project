@@ -1,7 +1,7 @@
 """
 profile_step.py -- where does a decode step go? torch.profiler over a few DFlash steps.
 
-  python -m experiments.profile_step --dataset speed:throughput_16k --arms hbm,ours:36,ours:0,zerocopy:0 \
+  python -m experiments.profile_step --dataset speed:throughput_16k --arms all_gpu,copy_prefetch:36,copy_prefetch:0,zerocopy:0 \
       --block-sizes 1,16 --steps 10 --out results/profile_16k.jsonl
 
 Per (arm, block size): warmup, one UNprofiled generate (clean tpot), then TWO profiled
@@ -21,7 +21,7 @@ is reported separately, not as kernel time. One JSON line per config:
   cuda_malloc, cuda_free, memcpy_async, stream_sync  runtime-API call counts per step
   top_kernels         [(name, ms per step, count per step)] top 12 by self device time
 Chrome traces go to results/profile_traces/<arm>_R<R>_b<bs>.json (open in chrome://tracing).
-Arm spec: name[:R]  (R = resident layers for ours / zerocopy; default 0).
+Arm spec: name[:R]  (R = resident layers for copy_prefetch / zerocopy; default 0).
 """
 
 import argparse
@@ -33,13 +33,14 @@ import time
 import torch
 
 from kvoffload import cache as ko
+from kvoffload.arms import canonical
 
 
 def parse_arms(spec):
     out = []
     for a in spec.split(","):
         name, _, r = a.partition(":")
-        out.append((name, int(r) if r else 0))
+        out.append((canonical(name), int(r) if r else 0))
     return out
 
 
@@ -101,7 +102,7 @@ def main():
     p.add_argument("--draft", default="z-lab/Qwen3-8B-DFlash-b16")
     p.add_argument("--dataset", default="speed:throughput_16k")
     p.add_argument("--prompt-idx", type=int, default=0)
-    p.add_argument("--arms", default="hbm,ours:36,ours:0,zerocopy:0")
+    p.add_argument("--arms", default="all_gpu,copy_prefetch:36,copy_prefetch:0,zerocopy:0")
     p.add_argument("--block-sizes", default="1,16")
     p.add_argument("--steps", type=int, default=10, help="verify steps to profile")
     p.add_argument("--reasoning", default="off")
@@ -113,7 +114,7 @@ def main():
                    "numerics differ from eager (bf16 fusion), so generated tokens change vs the stock run")
     p.add_argument("--cuda-graph", action="store_true",
                    help="replay the target forward as CUDA graphs per (q_len, 256-token KV bucket) (step_opt.GraphTarget). "
-                   "Needs --attn dflash_gqa_fold --prealloc; arms hbm, ours with all layers resident, zerocopy. ours/ondemand with "
+                   "Needs --attn dflash_gqa_fold --prealloc; arms all_gpu, copy_prefetch with all layers resident, zerocopy. copy_prefetch/copy_ondemand with "
                    "offloaded layers and split attention RAISE under this flag. Off by default")
     p.add_argument("--out", default="results/profile.jsonl")
     p.add_argument("--device", default="cuda:0")
@@ -171,8 +172,8 @@ def main():
 
     with open(args.out, "a") as f:
         for arm, r in parse_arms(args.arms):
-            knobs = dict(resident_layers=r) if arm in ("ours", "zerocopy") else {}
-            if args.prealloc and arm != "hf_offload":
+            knobs = dict(resident_layers=r) if arm in ("copy_prefetch", "zerocopy") else {}
+            if args.prealloc and arm != "hf_roundtrip_copy":
                 knobs["prealloc"] = True
             hook = ko.install(target, arm, max_len=max_len, **knobs)
             if graph:

@@ -13,7 +13,7 @@ The agenda and its scope rules are in [CLAUDE.md](CLAUDE.md).
 
 | Folder | What it holds |
 |---|---|
-| `kvoffload/` | The library. `cache.py` has the KV cache arms (`hbm`, `hf_offload`, `ondemand`, `ours`, `zerocopy`); `hostmem.py` maps pinned host memory into the GPU; `gqa_attn.py`, `kv_host_attn.py` and `step_opt.py` are the attention and step-time variants; `tiny.py` builds tiny random models for CPU tests. |
+| `kvoffload/` | The library. `cache.py` has the KV cache arms listed below; `hostmem.py` maps pinned host memory into the GPU; `gqa_attn.py`, `kv_host_attn.py` and `step_opt.py` are the attention and step-time variants; `tiny.py` builds tiny random models for CPU tests. |
 | `experiments/` | Drivers that run on a GPU and write result rows: `run_arms.py` (the main sweep), `profile_step.py`, `measure_layers.py`, `linkbench.py`, `sm_read_bench.py`, `bench_kv_host_attn.py`. |
 | `scripts/` | Shell pipelines that chain the drivers: `setup.sh`, `run_all.sh` (midterm sweep), `followups.sh` (GH200 follow-ups), `runpod_measure.sh`, `job.sh`. |
 | `analysis/` | Cost models and figure builders, no GPU needed: `analyze.py`, `simulate.py` (copy versus zero-copy), `cpu_model.py`, and the report figure scripts. |
@@ -23,6 +23,22 @@ The agenda and its scope rules are in [CLAUDE.md](CLAUDE.md).
 | `figures/` | Generated figures by machine: `l40s/`, `gh200/`. |
 | `docs/` | Midterm report, slides, GPU runbook, result write-ups, literature review, task specs and reviews. |
 | `archive/` | Finished off-agenda work, kept for reference. See [archive/README.md](archive/README.md). |
+
+## The KV cache arms
+
+An arm is one way of holding the verifier's KV cache. Pass them to the drivers with `--arms`.
+
+| Arm | Where the KV lives and how it reaches the GPU | Name before 2026-12-12 |
+|---|---|---|
+| `all_gpu` | All in GPU memory. The baseline. | `hbm` |
+| `hf_roundtrip_copy` | In host memory, using Transformers' built-in offloading: every layer is copied to the GPU and back on every forward. | `hf_offload` |
+| `copy_on_demand` | Accepted prefix in host memory; each layer is copied to the GPU when it is needed, so the step waits for the copy. | `ondemand` |
+| `copy_prefetch` | Accepted prefix in host memory; layers are copied to the GPU ahead of use, starting while the drafter runs. | `ours` |
+| `zerocopy` | Accepted prefix in host memory mapped into the GPU's address space; attention reads it in place, with no copy. | unchanged |
+
+Archived result files and older docs use the old names. The loaders in `analysis/` and
+`simulator/` and the `--arms` flag accept both; the mapping is in `kvoffload/arms.py`.
+The result column `matches_hbm` (output identical to the all-GPU arm) keeps its old name.
 
 ## Quick start (laptop, CPU only)
 

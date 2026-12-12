@@ -7,6 +7,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 
+from kvoffload.arms import canonical
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 R = os.path.join(ROOT, "results", "gh200")
 OUT = os.path.join(ROOT, "figures", "gh200", "figs_report")
@@ -24,7 +26,7 @@ plt.rcParams.update({
 })
 
 def rows(path):
-    return [json.loads(l) for l in open(path)]
+    return [{**r, "arm": canonical(r["arm"])} for r in map(json.loads, open(path))]
 
 def group(rs, key):
     g = collections.defaultdict(list)
@@ -52,13 +54,13 @@ def fig1():
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.0), layout="constrained")
     for ax, bs, title in zip(axes, (1, 16), ("Ordinary decoding (block 1)", "Speculative verify (DFlash block 16)")):
         for i, (rs, color, label) in enumerate(((gh, BLUE, "GH200 (C2C, 350 GB/s)"), (l4, ORANGE, "L40S (PCIe, 13.5 GB/s)"))):
-            g = group([r for r in rs if r["arm"] == "ours" and r["block_size"] == bs], lambda r: r["resident_layers"])
+            g = group([r for r in rs if r["arm"] == "copy_prefetch" and r["block_size"] == bs], lambda r: r["resident_layers"])
             xs = sorted(g)
             ys = [mean([r["tpot_ms"] for r in g[x]]) for x in xs]
             es = [sd([r["tpot_ms"] for r in g[x]]) for x in xs]
             ax.fill_between(xs, [y - e for y, e in zip(ys, es)], [y + e for y, e in zip(ys, es)], color=color, alpha=0.12, lw=0)
             ax.plot(xs, ys, color=color, lw=2, marker="o", ms=4, label=label)
-            hb = [r["tpot_ms"] for r in rs if r["arm"] == "hbm" and r["block_size"] == bs]
+            hb = [r["tpot_ms"] for r in rs if r["arm"] == "all_gpu" and r["block_size"] == bs]
             ax.plot([36], [mean(hb)], marker="D", ms=6, mfc=SURF, mec=color, mew=1.6, ls="none")
             ax.annotate(f"{ys[0]:.0f}", (xs[0], ys[0]), xytext=(5, 3), textcoords="offset points", color=color, fontsize=8)
             ax.annotate(f"{ys[-1]:.0f}", (xs[-1], ys[-1]), xytext=(-16, 7 if i == 0 else -11), textcoords="offset points", color=color, fontsize=8)
@@ -67,7 +69,7 @@ def fig1():
         ax.set_xlabel("layers resident in HBM (of 36)")
     axes[0].set_ylabel("ms per output token, 16k context")
     h, l = axes[0].get_legend_handles_labels()
-    h.append(plt.Line2D([], [], marker="D", ms=6, mfc=SURF, mec=INK2, mew=1.4, ls="none")); l.append("stock HBM cache (hbm arm)")
+    h.append(plt.Line2D([], [], marker="D", ms=6, mfc=SURF, mec=INK2, mew=1.4, ls="none")); l.append("stock HBM cache (all_gpu arm)")
     axes[1].legend(h, l, loc="upper right")
     fig.text(0.01, -0.02, "x = 0: entire verifier KV cache in CPU memory;  x = 36: nothing offloaded.  Band = ±1 s.d. over 6 SPEED-Bench prompts.", fontsize=7.5, color=INK2)
     save(fig, "fig1_offload_cost_vs_resident")
@@ -110,9 +112,9 @@ def fig3():
         gpu = r["gpu_ms_per_step"]
         wall = r["tpot_ms_clean"] * (r["mean_accept"] if r["block_size"] > 1 else 1)  # unprofiled step of the same run
         return dict(att=att, exp=exp, cat=cat, other=max(gpu - att - exp - cat, 0), gpu=gpu, wall=wall, memcpy=r["memcpy_ms_per_step"], launches=r["launches_per_step"])
-    order = [("ours", 36, 1, "ordinary · all in HBM"), ("ours", 0, 1, "ordinary · copy pipeline, all offloaded"), ("ours", 0, 1, None),
+    order = [("copy_prefetch", 36, 1, "ordinary · all in HBM"), ("copy_prefetch", 0, 1, "ordinary · copy pipeline, all offloaded"), ("copy_prefetch", 0, 1, None),
              ("zerocopy", 0, 1, "ordinary · zero-copy, all offloaded"),
-             ("ours", 36, 16, "speculative · all in HBM"), ("ours", 0, 16, "speculative · copy pipeline, all offloaded"), ("zerocopy", 0, 16, "speculative · zero-copy, all offloaded")]
+             ("copy_prefetch", 36, 16, "speculative · all in HBM"), ("copy_prefetch", 0, 16, "speculative · copy pipeline, all offloaded"), ("zerocopy", 0, 16, "speculative · zero-copy, all offloaded")]
     order = [o for o in order if o[3]]
     fig, ax = plt.subplots(figsize=(7.2, 3.4), layout="constrained")
     ys = []; y = 0
@@ -140,7 +142,7 @@ def fig3():
 # ---------------------------------------------------------------- fig 4: zero-copy vs copy pipeline vs context
 def fig4():
     ctxs = [8, 16, 32]
-    series = (("hbm", None, MUTED, "stock HBM cache (hbm arm)"), ("ours", 0, ORANGE, "copy pipeline, all offloaded"), ("zerocopy", 0, BLUE, "zero-copy, all offloaded"))
+    series = (("all_gpu", None, MUTED, "stock HBM cache (all_gpu arm)"), ("copy_prefetch", 0, ORANGE, "copy pipeline, all offloaded"), ("zerocopy", 0, BLUE, "zero-copy, all offloaded"))
     fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.9), layout="constrained")
     panels = ((1, step_ms, "ms per step", "Ordinary decoding step", "{:.0f}"), (16, step_ms, "ms per step", "Speculative verify step", "{:.0f}"), (1, lambda r: r["ttft_s"], "seconds", "Prefill (time to first token)", "{:.1f}"))
     for ax, (bs, metric, ylab, title, fmt) in zip(axes, panels):
@@ -162,12 +164,12 @@ def fig5():
     sw = rows(f"{R}/sweep_16k.jsonl"); ev = rows(f"{R}/evict_16k.jsonl"); zc = rows(f"{R}/zc_16k.jsonl")
     # zc_16k and evict_16k share the same 4 prompts; only the all-resident row comes from the 6-prompt sweep
     pol = [  # (label, HBM KV MB per request, selector, source), ordered by HBM budget
-        ("all on host, 64-token tail", 155, lambda r: r["arm"] == "ours" and r["resident_layers"] == 0 and r.get("tail_keep", 64) == 64, zc, BLUE),
-        ("last 2048 tokens of every layer in HBM", 448, lambda r: r["arm"] == "ours" and r["resident_layers"] == 0 and r.get("tail_keep") == 2048, ev, BLUE),
-        ("first 18 layers resident", 1352, lambda r: r["arm"] == "ours" and r["resident_layers"] == 18, zc, ORANGE),
-        ("last 18 layers resident", 1352, lambda r: r["arm"] == "ours" and r["resident_layers"] == 18 and r.get("resident_mode") == "last", ev, ORANGE),
-        ("last 8192 tokens of every layer in HBM", 1354, lambda r: r["arm"] == "ours" and r["resident_layers"] == 0 and r.get("tail_keep") == 8192, ev, BLUE),
-        ("all 36 layers resident (nothing offloaded; 6-prompt sweep)", 2400, lambda r: r["arm"] == "ours" and r["resident_layers"] == 36, sw, ORANGE),
+        ("all on host, 64-token tail", 155, lambda r: r["arm"] == "copy_prefetch" and r["resident_layers"] == 0 and r.get("tail_keep", 64) == 64, zc, BLUE),
+        ("last 2048 tokens of every layer in HBM", 448, lambda r: r["arm"] == "copy_prefetch" and r["resident_layers"] == 0 and r.get("tail_keep") == 2048, ev, BLUE),
+        ("first 18 layers resident", 1352, lambda r: r["arm"] == "copy_prefetch" and r["resident_layers"] == 18, zc, ORANGE),
+        ("last 18 layers resident", 1352, lambda r: r["arm"] == "copy_prefetch" and r["resident_layers"] == 18 and r.get("resident_mode") == "last", ev, ORANGE),
+        ("last 8192 tokens of every layer in HBM", 1354, lambda r: r["arm"] == "copy_prefetch" and r["resident_layers"] == 0 and r.get("tail_keep") == 8192, ev, BLUE),
+        ("all 36 layers resident (nothing offloaded; 6-prompt sweep)", 2400, lambda r: r["arm"] == "copy_prefetch" and r["resident_layers"] == 36, sw, ORANGE),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8), layout="constrained", sharey=True)
     ys = list(range(len(pol)))[::-1]

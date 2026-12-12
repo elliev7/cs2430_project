@@ -40,6 +40,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from kvoffload.arms import canonical  # noqa: E402
+
 LAYERS = 36  # Qwen3-8B
 COLORS = {"ordinary": "tab:blue", "speculative": "tab:orange"}
 
@@ -50,7 +52,8 @@ def load_runs(patterns):
     if not files:
         raise SystemExit(f"no run files match {patterns}")
     df = pd.concat([pd.read_json(f, lines=True) for f in files], ignore_index=True)
-    df = df[df.arm.isin(["hbm", "ours"])].copy()
+    df["arm"] = df["arm"].map(canonical)
+    df = df[df.arm.isin(["all_gpu", "copy_prefetch"])].copy()
     df["mode"] = np.where(df.block_size == 1, "ordinary", "speculative")
     df["tau"] = df["mean_accept"].fillna(1.0)
     df.loc[df["mode"] == "ordinary", "tau"] = 1.0
@@ -60,7 +63,7 @@ def load_runs(patterns):
     df["R"] = df["resident_layers"].fillna(LAYERS).astype(int)
     if "offload_fraction" not in df:
         df["offload_fraction"] = np.nan
-    df.loc[df.arm == "hbm", "offload_fraction"] = 0.0
+    df.loc[df.arm == "all_gpu", "offload_fraction"] = 0.0
     df["n_ctx"] = df["prompt_tokens"] + df["output_tokens"] / 2  # mean KV length while decoding
     return df
 
@@ -102,10 +105,10 @@ def pipeline_step(T, R, t, slots=2, L=LAYERS):
 
 class Model:
     def __init__(self, df, b, slots):
-        hbm = df[df.arm == "hbm"]
+        hbm = df[df.arm == "all_gpu"]
         self.b, self.slots = b, slots
         self.prompts = {m: g[["step_ms", "tau", "n_ctx"]].to_numpy() for m, g in hbm.groupby("mode")}
-        r0 = df[(df.arm == "ours") & (df.R == 0)].offload_fraction
+        r0 = df[(df.arm == "copy_prefetch") & (df.R == 0)].offload_fraction
         self.f_full = float(r0.mean()) if len(r0) else 1.0
 
     def frac(self, R):
@@ -222,7 +225,7 @@ def main():
     os.makedirs(args.out, exist_ok=True)
 
     df = load_runs(args.runs)
-    hbm = df[df.arm == "hbm"]
+    hbm = df[df.arm == "all_gpu"]
     if set(hbm["mode"]) != {"ordinary", "speculative"}:
         raise SystemExit("need all-GPU (hbm) runs at block sizes 1 and 16")
     b = int(df.kv_bytes_per_token.iloc[0])
@@ -270,7 +273,7 @@ def main():
     nb = nbar * b
     t_pcie = nb / LAYERS / (bw_pcie * 1e9) * 1e3
     t_proj = nb / LAYERS / (bw_proj * 1e9) * 1e3
-    match = df[df.arm == "ours"].matches_hbm.dropna()
+    match = df[df.arm == "copy_prefetch"].matches_hbm.dropna()
 
     lines = [
         "## Table 2 values (paste into the report)\n",

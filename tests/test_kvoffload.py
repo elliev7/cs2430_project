@@ -21,12 +21,12 @@ from kvoffload.tiny import DEVICE, DTYPE, tiny_drafter, tiny_target
 
 def offload_variants():
     return [
-        ("ondemand", dict(arm="ondemand")),
-        ("ours/2slot", dict(arm="ours", num_slots=2)),
-        ("ours/3slot,R=2", dict(arm="ours", num_slots=3, resident_layers=2)),
-        ("ours/tail0", dict(arm="ours", num_slots=2, tail_keep=0, flush_chunk=0)),
-        ("ours/noPhase", dict(arm="ours", num_slots=2, phase_prefetch=False)),
-        ("ours/R=2,last", dict(arm="ours", num_slots=2, resident_layers=2, resident_mode="last")),
+        ("copy_on_demand", dict(arm="copy_on_demand")),
+        ("copy_prefetch/2slot", dict(arm="copy_prefetch", num_slots=2)),
+        ("copy_prefetch/3slot,R=2", dict(arm="copy_prefetch", num_slots=3, resident_layers=2)),
+        ("copy_prefetch/tail0", dict(arm="copy_prefetch", num_slots=2, tail_keep=0, flush_chunk=0)),
+        ("copy_prefetch/noPhase", dict(arm="copy_prefetch", num_slots=2, phase_prefetch=False)),
+        ("copy_prefetch/R=2,last", dict(arm="copy_prefetch", num_slots=2, resident_layers=2, resident_mode="last")),
         ("zerocopy", dict(arm="zerocopy")),
         ("zerocopy/R=3", dict(arm="zerocopy", resident_layers=3)),
         ("zerocopy/tail0", dict(arm="zerocopy", tail_keep=0, flush_chunk=0)),
@@ -34,9 +34,9 @@ def offload_variants():
         ("zc-split/tail0", dict(arm="zerocopy", split_attn=True, tail_keep=0, flush_chunk=0)),
         ("zc-split/tail300", dict(arm="zerocopy", split_attn=True, tail_keep=300)),
         ("zc-split/R=3", dict(arm="zerocopy", split_attn=True, resident_layers=3)),
-        ("hbm/prealloc", dict(arm="hbm", prealloc=True)),
-        ("ours/R=2,prealloc", dict(arm="ours", num_slots=2, resident_layers=2, prealloc=True)),
-        ("ours/R=6,prealloc", dict(arm="ours", num_slots=2, resident_layers=6, prealloc=True)),
+        ("all_gpu/prealloc", dict(arm="all_gpu", prealloc=True)),
+        ("copy_prefetch/R=2,prealloc", dict(arm="copy_prefetch", num_slots=2, resident_layers=2, prealloc=True)),
+        ("copy_prefetch/R=6,prealloc", dict(arm="copy_prefetch", num_slots=2, resident_layers=6, prealloc=True)),
         ("zerocopy/R=3,prealloc", dict(arm="zerocopy", resident_layers=3, prealloc=True)),
     ]
 
@@ -83,9 +83,9 @@ def end_to_end(target):
         dm._cuda_time = time.perf_counter  # DFlash's timer calls torch.cuda.synchronize
     prompt = torch.randint(0, 120, (1, 200), device=DEVICE)
     outs = {}
-    variants = [("hbm", dict(arm="hbm"))] + offload_variants()
+    variants = [("all_gpu", dict(arm="all_gpu"))] + offload_variants()
     if DEVICE.type == "cuda":
-        variants.insert(1, ("hf_offload", dict(arm="hf_offload")))
+        variants.insert(1, ("hf_roundtrip_copy", dict(arm="hf_roundtrip_copy")))
     for name, kw in variants:
         kw = dict(kw)
         arm = kw.pop("arm")
@@ -100,7 +100,7 @@ def end_to_end(target):
               f"h2d={hook.stats.h2d_bytes / 1e6:7.2f}MB d2h={hook.stats.d2h_bytes / 1e6:6.2f}MB "
               f"suppressed={hook.stats.suppressed_bytes / 1e6:5.2f}MB")
     ko.uninstall()
-    ok = all(torch.equal(outs["hbm"], v) for v in outs.values())
+    ok = all(torch.equal(outs["all_gpu"], v) for v in outs.values())
     return ok
 
 

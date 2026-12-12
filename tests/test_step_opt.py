@@ -36,8 +36,8 @@ def run(model, make, compiled_model=None, steps=12, prompt_len=200, block=16):
 def main():
     caches = {
         "dynamic": lambda m: DynamicCache(config=m.config),
-        "prealloc": lambda m: ko.make_cache("hbm", m.config, device=tk.DEVICE, dtype=tk.DTYPE, max_len=1024, prealloc=True),
-        "ours/R=2": lambda m: ko.make_cache("ours", m.config, device=tk.DEVICE, dtype=tk.DTYPE, max_len=1024, resident_layers=2, num_slots=2),
+        "prealloc": lambda m: ko.make_cache("all_gpu", m.config, device=tk.DEVICE, dtype=tk.DTYPE, max_len=1024, prealloc=True),
+        "copy_prefetch/R=2": lambda m: ko.make_cache("copy_prefetch", m.config, device=tk.DEVICE, dtype=tk.DTYPE, max_len=1024, resident_layers=2, num_slots=2),
         "zerocopy": lambda m: ko.make_cache("zerocopy", m.config, device=tk.DEVICE, dtype=tk.DTYPE, max_len=1024),
     }
     bad = False

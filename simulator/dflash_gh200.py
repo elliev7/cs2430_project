@@ -6,6 +6,8 @@ import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
+from kvoffload.arms import canonical
+
 from .dflash_sim import TARGET, integer, replay, time_batch
 
 ARCHIVE = Path(__file__).resolve().parents[1] / "results/gh200"
@@ -15,7 +17,8 @@ BYTES_PER_LAYER_TOKEN = TARGET.kv_bytes_per_token // TARGET.layers
 
 def read_rows(path):
     with path.open() as f:
-        return [json.loads(line) for line in f if line.strip()]
+        rows = [json.loads(line) for line in f if line.strip()]
+    return [{**r, "arm": canonical(r["arm"])} if "arm" in r else r for r in rows]
 
 
 def observed_step(row):
@@ -44,7 +47,7 @@ class Profile:
 def fit(context_k, block, runs):
     # The all-resident preallocated arm defines wall time. Use a second instrumented
     # run only for relative layer weights and an inferred out-of-layer time fraction.
-    train = [r for r in runs if r["arm"] == "ours" and r["resident_layers"] == TARGET.layers
+    train = [r for r in runs if r["arm"] == "copy_prefetch" and r["resident_layers"] == TARGET.layers
              and r["block_size"] == block and r["prompt_idx"] in TRAIN_IDS]
     base = statistics.median(observed_step(r) for r in train)
     rows = read_rows(ARCHIVE / f"layer_times_{context_k}k.jsonl")
@@ -73,7 +76,7 @@ def fit(context_k, block, runs):
     provisional = Profile(draft, layers, bw, 0)
     penalties = []
     for r in runs:
-        if (r["arm"] == "ours" and r["resident_layers"] == 18 and r["block_size"] == block
+        if (r["arm"] == "copy_prefetch" and r["resident_layers"] == 18 and r["block_size"] == block
                 and r["prompt_idx"] in TRAIN_IDS):
             t = provisional.round_input(r["prompt_tokens"] + r["output_tokens"] // 2, 18,
                                         r["tail_keep"] + r["flush_chunk"] // 2)
@@ -88,13 +91,13 @@ def validate():
         rows = read_rows(ARCHIVE / f"sweep_{context}k.jsonl")
         for block in (1, 16):
             profile = fit(context, block, rows)
-            for resident in sorted({r["resident_layers"] for r in rows if r["arm"] == "ours"}):
+            for resident in sorted({r["resident_layers"] for r in rows if r["arm"] == "copy_prefetch"}):
                 errors = []
                 byte_errors = []
                 predictions = []
                 observed = []
                 for r in rows:
-                    if (r["arm"] != "ours" or r["prompt_idx"] in TRAIN_IDS
+                    if (r["arm"] != "copy_prefetch" or r["prompt_idx"] in TRAIN_IDS
                             or r["resident_layers"] != resident or r["block_size"] != block):
                         continue
                     # Approximate the mean committed context and the unflushed chunk.
@@ -134,7 +137,7 @@ def make_trace(args):
     integer(args.resident_layers, "resident_layers")
     if args.resident_layers > TARGET.layers:
         raise ValueError("resident_layers exceeds target layers")
-    if args.resident_layers not in {r["resident_layers"] for r in runs if r["arm"] == "ours"}:
+    if args.resident_layers not in {r["resident_layers"] for r in runs if r["arm"] == "copy_prefetch"}:
         raise ValueError("choose a resident-layer count from the measured sweep")
     ctx = row["prompt_tokens"]
     timings = []

@@ -84,8 +84,8 @@ Then **stop the instance** in the EC2 console. A stopped instance only bills for
 source .venv/bin/activate
 python -m tests.test_kvoffload
 python -m experiments.linkbench
-python -m experiments.run_arms --dataset gsm8k --max-samples 16 --arms hbm --block-sizes 1,16 --out results/repro_gsm8k.jsonl
-python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 6 --arms hbm,ours \
+python -m experiments.run_arms --dataset gsm8k --max-samples 16 --arms all_gpu --block-sizes 1,16 --out results/repro_gsm8k.jsonl
+python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 6 --arms all_gpu,copy_prefetch \
     --resident-layers 0,9,18,27 --block-sizes 1,16 --out results/sweep_16k.jsonl
 python -m analysis.analyze --c2c-gbps 415.7 --out figures/figs
 ```
