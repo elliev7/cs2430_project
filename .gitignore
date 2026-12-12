@@ -1,8 +1,18 @@
 .venv/
 .deps/
 __pycache__/
-logs/
+*.pyc
+.pytest_cache/
+.DS_Store
+/logs/
 results/.done/
-results/profile_traces/
+**/profile_traces/
 *.nsys-rep
 *.sqlite
+# LaTeX build files
+docs/**/*.aux
+docs/**/*.log
+docs/**/*.nav
+docs/**/*.out
+docs/**/*.snm
+docs/**/*.toc

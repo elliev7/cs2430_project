@@ -1,0 +1,4 @@
+[tool.pytest.ini_options]
+# Run from the repo root: `python -m pytest`. The archived eviction study has its own tests.
+testpaths = ["tests"]
+pythonpath = ["."]

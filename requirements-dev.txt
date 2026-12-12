@@ -1,0 +1,6 @@
+# CPU-only extras for tests and analysis on a laptop. The GPU stack is installed by scripts/setup.sh.
+numpy
+matplotlib
+pandas
+tabulate
+pytest

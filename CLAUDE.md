@@ -31,8 +31,8 @@ If the metric could be computed with the drafter deleted, or with no host tier, 
 These were pursued in November 2026 and judged a drift. Do not extend them without being asked:
 
 - Generic prefix-cache eviction or victim-selection policies (LRU/LFU/GreedyDual variants, hit
-  ratio or TTFT on a vLLM-style block pool). See `kvplace/examples/llmservingsim/`,
-  `kvplace/autoresearch/loop-261128-0400/`.
+  ratio or TTFT on a vLLM-style block pool). See `archive/eviction_study/examples/llmservingsim/`,
+  `archive/eviction_study/autoresearch/loop-261128-0400/`.
 - Serving-simulator studies of scheduling, admission or preemption with a stand-in model and no
   drafter.
 - Disaggregated prefill/decode serving in general.
