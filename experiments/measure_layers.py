@@ -7,7 +7,7 @@ Produces the c_attn / c_other inputs that simulate.py's zero-copy branch needs.
   python -m experiments.measure_layers --dataset speed:throughput_16k --max-samples 6 \
       --block-sizes 1,16 --out results/layer_times_16k.jsonl
 
-Same prompts as run_arms.py (same loader, seed and chat template), the all-GPU `hbm`
+Same prompts as run_arms.py (same loader, seed and chat template), the `all_gpu`
 arm, the same dflash_generate call. Forward hooks on every target decoder layer and on
 its self_attn module record CUDA events, so for each decode step and layer:
 
@@ -23,9 +23,8 @@ seen, and the whole-step time from dflash_generate for cross-checking against th
 sum over layers (the difference is drafter + lm_head + sampling, which simulate.py
 keeps in "other" so that the no-offload step still equals T).
 
-Status: NOT YET RUN ON THE GPU. Needs the L40S box. Assumes eager execution: hooks do
-not fire inside CUDA graphs or compiled regions, so if DFlash is ever run with those the
-records come back empty and the script says so.
+Hooks fire only in eager execution; under CUDA graphs or compiled regions no records
+are produced and the script exits with an error.
 
 CPU smoke test (hook mechanics and output schema only; the times mean nothing):
   python -m experiments.measure_layers --device cpu --tiny --max-samples 2 --out /tmp/layer_times_tiny.jsonl

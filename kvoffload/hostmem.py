@@ -1,7 +1,6 @@
 """Pinned host memory as CUDA-addressable tensors, plus tier-0 kernels. Built with load_inline.
 
-STATUS: UNVERIFIED on GH200 as of 2026-11-03. Written on a Mac without CUDA. First GH200 task:
-    python -c "from kvoffload import hostmem; hostmem.selftest()"
+Check on a new machine:  python -c "from kvoffload import hostmem; hostmem.selftest()"
 
 host_tensor(shape, dtype) -> cuda_view
     cudaHostAlloc(mapped|portable) + cudaHostGetDevicePointer + torch::from_blob(device=cuda).

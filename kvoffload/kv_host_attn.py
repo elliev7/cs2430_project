@@ -1,8 +1,6 @@
 """
 kv_host_attn.py -- Triton KV-stationary split-K attention for the DFlash verify block (DirectKV port).
 
-Tested on an A40 (test_kv_host_attn.py passes, bf16 and fp16; K/V in HBM and bench with mapped host memory).
-NOT tested: the Triton interpreter path (TRITON_INTERPRET=1, not runnable on the dev box), GH200, B > 1.
 Same tiling and math as kv_host_attn_ref.py (read that first):
   grid = (B*Hkv, NSPLIT). Program (bh, s) owns one KV head and key range [s*chunk, (s+1)*chunk).
   Query rows = G q heads x Q block positions padded to BLOCK_M=64, held in registers for the whole loop.
@@ -10,7 +8,7 @@ Same tiling and math as kv_host_attn_ref.py (read that first):
   pinned host memory), fp32 accumulation, online softmax. Output: per-split normalised partial O
   and LSE; on CUDA a second Triton kernel (_merge_kernel, NS is a runtime arg) LSE-merges them; on CPU
   the merge is torch (kv_host_attn_ref.merge_lse).
-Constraints: Q*G <= 64, D = 128 (any pow2 >= 16), K/V fp16/bf16 [S,B,Hkv,D] with unit stride on D.
+Inputs: Q*G <= 64, D a power of two >= 16, K/V fp16/bf16 [S,B,Hkv,D] with unit stride on D (asserted in kv_host_attn).
 """
 
 import math
@@ -119,9 +117,7 @@ def kv_host_attn(q, k, v, nsplit=None, scale=None):
     assert Bk == B and Dk == D and G * Q <= BLOCK_M and k.stride() == v.stride() and k.stride(3) == 1
     assert q.is_contiguous()
     scale = scale if scale is not None else 1.0 / math.sqrt(D)
-    if nsplit is None:  # fill the machine: ~4 programs per SM across B*Hkv heads, at least 1 tile each
-        # Kept for mapped-host K/V (more programs in flight hide PCIe latency). For HBM K/V the A40 kernel-only
-        # sweep prefers ~1 program per SM (nsplit=8 here: 0.071/0.129/0.243 ms vs 0.086/0.156/0.291 at 32-48).
+    if nsplit is None:  # ~4 programs per SM across B*Hkv heads, at least 1 tile each
         sms = torch.cuda.get_device_properties(q.device).multi_processor_count if q.is_cuda else 4
         nsplit = max(1, min(S // BLOCK_N, (4 * sms) // (B * Hkv)))
     chunk = triton.cdiv(triton.cdiv(S, nsplit), BLOCK_N) * BLOCK_N

@@ -13,8 +13,7 @@ Two variants (CLI names; registered as verify_gqa / verify_gqa_fold, see REGISTE
 q_len == 1 delegates to transformers' stock sdpa_attention_forward, unchanged.
 
 No mask function is registered for these names, so transformers builds no attention_mask
-(it passes None); the mask is built here. Valid for batch size 1 / no padding, which is
-all the DFlash loop does. Select with `use(model, name)`.
+(it passes None); the mask is built here, for unpadded inputs. Select with `use(model, name)`.
 """
 
 import torch

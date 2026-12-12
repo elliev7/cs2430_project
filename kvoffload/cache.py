@@ -1,5 +1,5 @@
 """
-cache.py (was kvoffload.py) -- host-memory KV offload for DFlash's Transformers backend.
+cache.py -- host-memory KV offload for DFlash's Transformers backend.
 
 How it plugs in: dflash.model.dflash_generate builds its two caches through the
 module-level helper `_make_cache(config)`. `install()` swaps that helper so the
@@ -38,10 +38,8 @@ What copy_on_demand and copy_prefetch do differently from hf_roundtrip_copy
     offload-fraction knob for the break-even sweep. `resident_mode` picks
     which R ("first" gives the prefetch pipeline slack, "last" gives none).
 
-Limitations (fine for a midterm prototype, say so in the report)
-  * Batch size 1 and full-attention models only (Qwen3, Llama), which is what
-    DFlash's Transformers loop supports anyway.
-  * Host buffers are preallocated to `max_len` tokens per layer.
+Host buffers are preallocated to `max_len` tokens per layer. Batch size 1 and
+full-attention targets (Qwen3, Llama) are required and checked.
 """
 
 from __future__ import annotations
@@ -114,7 +112,7 @@ def _kv_geometry(config):
     head_dim = getattr(cfg, "head_dim", None) or cfg.hidden_size // cfg.num_attention_heads
     layer_types = getattr(cfg, "layer_types", None)
     if layer_types and any(t != "full_attention" for t in layer_types):
-        raise NotImplementedError("prototype supports full-attention targets only (Qwen3, Llama)")
+        raise NotImplementedError("full-attention targets only (Qwen3, Llama)")
     return num_layers, kv_heads, head_dim
 
 
@@ -257,7 +255,7 @@ class HostOffloadLayer(DynamicLayer):
     def lazy_initialization(self, key_states, value_states):
         self.dtype, self.device = key_states.dtype, key_states.device
         b, h, _, d = key_states.shape
-        assert b == self.cache.bsz, "prototype assumes batch size 1"
+        assert b == self.cache.bsz, "batch size must be 1"
         self.tail_k = key_states.new_empty((b, h, 0, d))
         self.tail_v = value_states.new_empty((b, h, 0, d))
         self.keys, self.values = self.tail_k, self.tail_v

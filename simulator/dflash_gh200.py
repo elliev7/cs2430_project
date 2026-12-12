@@ -62,8 +62,7 @@ def fit(context_k, block, runs):
         total = sum(r["c_layer_ms"] for r in group)
         weights.append([r["c_layer_ms"] / total for r in group])
         residuals.append(1 - total / group[0]["step_ms"])
-    # The residual also includes sampling and the LM head. Its assignment to
-    # the draft interval is an overlap assumption, not an isolated draft measurement.
+    # The residual (drafter, sampling, LM head) is assigned to the draft interval.
     draft = base * statistics.mean(residuals) if block > 1 else 0.0
     layers = [(base - draft) * statistics.mean(values) for values in zip(*weights)]
     with (ARCHIVE / "linkbench_NVIDIA_GH200_480GB.csv").open() as f:
@@ -100,7 +99,7 @@ def validate():
                     if (r["arm"] != "copy_prefetch" or r["prompt_idx"] in TRAIN_IDS
                             or r["resident_layers"] != resident or r["block_size"] != block):
                         continue
-                    # Approximate the mean committed context and the unflushed chunk.
+                    # Mean committed context and mean unflushed chunk over the generation.
                     ctx = r["prompt_tokens"] + r["output_tokens"] // 2
                     t = profile.round_input(ctx, resident, r["tail_keep"] + r["flush_chunk"] // 2)
                     pred = time_batch(t["draft_ms"], t["verify_layer_ms"], t["copy_bytes"],

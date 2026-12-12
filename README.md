@@ -68,6 +68,30 @@ The full procedure is in [docs/runbook.md](docs/runbook.md).
 - [docs/midterm_report/](docs/midterm_report/) and [docs/slides/](docs/slides/): the report and the deck.
 - [docs/literature_review_kv_cache_2026-11-28.md](docs/literature_review_kv_cache_2026-11-28.md): related work, including the speculative-decoding gap.
 
+## Known limitations and untested paths
+
+Restrictions the code does not check, and paths that have not been run. Restrictions that are
+checked (batch size 1, full-attention targets, `max_len` overflow, arms that CUDA graphs reject)
+raise an error and are not listed here.
+
+- **Nothing GPU-side has been run since the 2026-12-12 restructure and arm rename.** The CPU
+  tests pass; the experiment drivers, the shell pipelines and the Triton kernel have not been
+  run in the new layout.
+- **`kvoffload/kv_host_attn.py` (Triton kernel):** run on an A40 in bf16 and fp16. Not run on
+  the GH200, with batch size above 1, or under the Triton interpreter.
+- **`kv_host_attn` default `nsplit`:** tuned for K/V in mapped host memory (about 4 programs
+  per SM). With K/V in GPU memory an A40 kernel-only sweep was faster at `nsplit=8`
+  (0.071 / 0.129 / 0.243 ms against 0.086 / 0.156 / 0.291 ms at 32 to 48).
+- **`kvoffload/gqa_attn.py`:** builds its own causal mask and assumes unpadded inputs. The
+  DFlash loop only uses batch size 1, and nothing checks for padding.
+- **`kvoffload/step_opt.py`:** written against the Qwen3 decoder layer in transformers 5.15;
+  another version may not have the same layer structure.
+- **`analysis/simulate.py`:** `eta` (the share of link bandwidth that in-place reads achieve)
+  is an input, not a measurement.
+- **`analysis/cpu_model.py` and `simulator/`:** the limits of each fit are stated in
+  [docs/cpu_fit_gh200.md](docs/cpu_fit_gh200.md) and
+  [docs/dflash_simulator.md](docs/dflash_simulator.md).
+
 ## Layout change on 2026-12-12
 
 The repo was flat until tag `pre-cleanup-2026-12-12`; older docs and logs use the old names.

@@ -9,7 +9,7 @@ step_opt.py -- cut the CPU launch cost of one target forward (the decode step is
                                  unchanged: Dynamo never sees the cache object or the side streams.
                                  dynamic=True: sequence length changes between q_len 1 / 16 / prefill.
   (CUDA graphs: see GraphTarget below.)
-Both are off unless the flag is given. Written against transformers 5.15 Qwen3.
+Both are off unless the flag is given.
 """
 
 import torch
@@ -79,9 +79,9 @@ class GraphTarget:
     tensor `start + arange(q)`, and attention runs over the first L rows (L = bucket ceiling) with
     a mask built on the device from `start`, so rows past the real length contribute exactly 0.
     Needs --attn dflash_gqa_fold (the only attention function with a padded-mask path) and
-    --prealloc. Supported arms: all_gpu, copy_prefetch with all layers resident (e.g. copy_prefetch:36), zerocopy
-    (no split attention). NOT supported: copy_prefetch/copy_on_demand with offloaded layers (the H2D copies are
-    sized by a Python host_len that changes every step, and the side-stream pipeline is not captured).
+    --prealloc. Arms: all_gpu, copy_prefetch with all layers resident (e.g. copy_prefetch:36), zerocopy
+    without split attention. Arms that copy offloaded layers are rejected in _check: their H2D copies
+    are sized by a Python host_len that changes every step, and the side-stream pipeline is not captured.
 
     Python state that replay skips is advanced by hand (`advance`) after each replay. The first call of
     a generation (prefill, n == 0) and odd q_len (tail of a generation) run eagerly. The caches are

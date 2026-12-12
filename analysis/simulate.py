@@ -3,7 +3,7 @@ simulate.py -- copy vs. zero-copy KV offload, layer-by-layer step simulator. No 
 
   python -m analysis.simulate --runs results/midterm_8k.jsonl  --layer-times results/layer_times_8k.jsonl  --out figures/figs_zc_8k
   python -m analysis.simulate --runs results/midterm_16k.jsonl --layer-times results/layer_times_16k.jsonl --out figures/figs_zc_16k
-  # before measure_layers.py has run on the L40S:
+  # without measured layer times:
   python -m analysis.simulate --runs results/midterm_16k.jsonl --placeholder-attn --out figures/figs_zc_16k
 
 Two branches, same inputs (T and tau per prompt from the all-GPU runs, link bandwidth
@@ -20,8 +20,8 @@ from linkbench.py, KV bytes per token from the model config):
              lm_head, sampling) stays in "other" exactly as the copy branch keeps it in
              c, and f = 0 reproduces T in both branches.
 
-eta is the ONLY assumed parameter: the fraction of link bandwidth that in-kernel loads
-from host memory achieve, relative to the copy engine. Everything that prints it says so.
+eta is an input, not a measurement: the fraction of link bandwidth that in-kernel loads
+from host memory achieve, relative to the copy engine. Every output that uses it prints ETA_NOTE.
 
 Staging GPU memory, as a function of batch size B:
   copy       S * B * n_ctx * b / L   (S slots, each one layer of B sequences' KV)
@@ -75,9 +75,9 @@ def staging_bytes(branch, B, n_ctx, b, slots=2, L=LAYERS):
 
 
 def placeholder_attn(n_ctx, b, hbm_gbps, L=LAYERS):
-    """PLACEHOLDER c_attn until measure_layers.py has run: the HBM roofline time to read
-    one layer's KV once (n_ctx*b/L bytes at hbm_gbps). A lower bound on the real
-    attention time, hence conservative for zero-copy (max(c_attn, t/eta) -> t/eta)."""
+    """Roofline c_attn for use without measured layer times: the time to read one layer's
+    KV once from GPU memory (n_ctx*b/L bytes at hbm_gbps), in ms per layer. A lower bound
+    on the measured attention time."""
     return np.full(L, n_ctx * b / L / (hbm_gbps * 1e9) * 1e3)
 
 

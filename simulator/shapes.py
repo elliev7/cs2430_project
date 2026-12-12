@@ -1,7 +1,6 @@
 """Pure arithmetic: model dims, attention shapes, roofline predictions, capacity table.
 
-No torch, no CUDA. Everything downstream (bench, plot, audit) imports from here so the
-numbers in the report are derived in exactly one place.
+No torch, no CUDA.
 
 Conventions
   R      query rows in one grouped attention call = B * q  (B requests sharing the prefix,
@@ -139,7 +138,6 @@ class Machine:
     source: str = "assumed"
 
 
-# Assumed GH200 numbers used only for --dry-run predictions; replaced by measurements.
 GH200_ASSUMED = Machine(
     F_roof=400e12, B_hbm=4.0e12, beta_dma=400e9, beta_sm=300e9,
     tile_rows=128, l2_caches_host=False, launch_us=5.0, source="assumed",

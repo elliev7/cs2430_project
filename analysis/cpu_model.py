@@ -19,11 +19,8 @@ GPU compute). On the GH200 the step is CPU-bound (ordinary decode: 10 ms of GPU 
   3. stock hbm arm       step = T_res + eta_mode  (DynamicCache CPU overhead; GPU kernels are
        identical to copy_prefetch R=36 in the profile, so the gap is CPU). Fit as the mean gap.
 
-Identifiability: a and u are exactly determined, not fitted in a statistical sense. G and N come
-from the single 16k profile, so the 8k and 16k contexts give 2 equations in 2 unknowns (zero
-degrees of freedom). a = 0.12 has no physical reading; do not interpret it. The model cannot
-predict GPU-time reductions (T1, CUDA graphs, fewer kernels) or how the step scales with context
-(G, N are fixed at their 16k values).
+G and N come from the single 16k profile, so the 8k and 16k contexts determine a and u exactly.
+The generated report states the limits of the fit.
 
 Pipeline fetch time t uses the measured link bandwidth exactly as analyze.py does, so on a slow
 link the original behaviour (fetch exposed beyond c) is retained. Per-prompt tau is an input, as
