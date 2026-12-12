@@ -2,8 +2,8 @@
 
 Run these commands from the repository root. The replay and GH200 calibration use Python's standard library and the Qwen model configurations in this repository.
 
-    python3 -m replay.dflash_sim replay/examples/dflash_batch.json --summary
-    python3 -m replay.dflash_gh200 validate
+    python3 -m simulator.dflash_sim simulator/examples/dflash_batch.json --summary
+    python3 -m simulator.dflash_gh200 validate
 
 The first command executes three decode batches with two initially active requests. The fixture uses synthetic progress, timings and transfer sizes. It produces 8 and 7 total output tokens, including one prefill token per request, and 2.95 ms of transfer wait. Omit `--summary` for per-request progress and a per-layer compute/copy timeline. Layer times are relative to the beginning of their batch. Each round also records its absolute decode start time.
 
@@ -17,8 +17,8 @@ The CLI executes already-admitted requests in synchronized rounds and removes fi
 
 ## Serving replay with a physical KV budget
 
-    python3 -m replay.dflash_server replay/examples/dflash_server.json --kv-budget-mb 450 --summary
-    python3 -m replay.dflash_server replay/examples/dflash_server.json --kv-budget-mb 650 --summary
+    python3 -m simulator.dflash_server simulator/examples/dflash_server.json --kv-budget-mb 450 --summary
+    python3 -m simulator.dflash_server simulator/examples/dflash_server.json --kv-budget-mb 650 --summary
 
 The FCFS server admits arrivals at scheduling boundaries, charges the supplied serial prefill duration and continuously batches active decode requests. It reserves request-private target and draft KV through the output limit at admission. The target prefix is stored once per document and remains warm for the run. Private target suffixes and draft KV stay on the GPU. CPU-resident target prefixes are copied through reusable GPU staging slots once per distinct document per layer per batch. The cap includes those slots. These are KV payload reservations, before real allocator page rounding, on a device whose weights and non-KV workspace have already been accounted for. An infeasible single request yields an explicit error.
 
@@ -43,8 +43,8 @@ Example single-line request file for `/tmp/kvplace-request.json`:
 
     {"id":"example","source":"synthetic progress","block_size":16,"prompt_tokens":8192,"output_limit":9,"acceptance_lengths":[3,4,1]}
 
-    python3 -m replay.dflash_gh200 trace /tmp/kvplace-request.json --context-k 8 --block-size 16 --resident-layers 18 > /tmp/kvplace-replay.json
-    python3 -m replay.dflash_sim /tmp/kvplace-replay.json --summary
+    python3 -m simulator.dflash_gh200 trace /tmp/kvplace-request.json --context-k 8 --block-size 16 --resident-layers 18 > /tmp/kvplace-replay.json
+    python3 -m simulator.dflash_sim /tmp/kvplace-replay.json --summary
 
 Select the context bucket corresponding to your prompt length. Applying an 8k or 16k profile to a different length is an extrapolation. A captured JSONL file with multiple requests can be used with the exporter’s `--id REQUEST_ID` option.
 
@@ -52,7 +52,7 @@ Select the context bucket corresponding to your prompt length. Applying an 8k or
 
 On a CUDA machine with the project's pinned DFlash package, provide one JSON object per line with `id` and `prompt` (complete document followed by the question). The collector uses the pinned target, drafter and tokenizer revisions and greedy decoding. Use a warm-up prompt and exclude it from timing analysis.
 
-    python -m replay.dflash_capture prompts.jsonl --block-size 16 --output-limit 128 > rounds.jsonl
+    python -m simulator.dflash_capture prompts.jsonl --block-size 16 --output-limit 128 > rounds.jsonl
 
 Each row includes DFlash's actual output length and per-round progress, verifier widths, forward durations for each model, first-token time and total decode time. CUDA events measure the stream interval around model forward calls. Work such as sampling and the external draft LM-head call is outside those intervals. Instrumentation can affect timing. The capture hooks and replay semantics were exercised locally against the pinned generation loop with tiny CPU models. A real GH200 capture is pending.
 

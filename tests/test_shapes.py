@@ -1,7 +1,7 @@
 import math
 import pytest
 
-from replay.shapes import (load_dims, make_shapes, t_pred_s, link_bytes, q_tiles, crossover_R,
+from simulator.shapes import (load_dims, make_shapes, t_pred_s, link_bytes, q_tiles, crossover_R,
                            capacity_rows, GH200_ASSUMED, ARMS)
 
 

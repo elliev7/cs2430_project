@@ -17,7 +17,7 @@ The agenda and its scope rules are in [CLAUDE.md](CLAUDE.md).
 | `experiments/` | Drivers that run on a GPU and write result rows: `run_arms.py` (the main sweep), `profile_step.py`, `measure_layers.py`, `linkbench.py`, `sm_read_bench.py`, `bench_kv_host_attn.py`. |
 | `scripts/` | Shell pipelines that chain the drivers: `setup.sh`, `run_all.sh` (midterm sweep), `followups.sh` (GH200 follow-ups), `runpod_measure.sh`, `job.sh`. |
 | `analysis/` | Cost models and figure builders, no GPU needed: `analyze.py`, `simulate.py` (copy versus zero-copy), `cpu_model.py`, and the report figure scripts. |
-| `replay/` | CPU replay of DFlash rounds with KV placement and host-to-GPU copies, calibrated against the GH200 results. See [docs/dflash_replay.md](docs/dflash_replay.md). |
+| `simulator/` | CPU replay of DFlash rounds with KV placement and host-to-GPU copies, calibrated against the GH200 results. See [docs/dflash_simulator.md](docs/dflash_simulator.md). |
 | `tests/` | CPU tests for all of the above. |
 | `results/` | Archived measurements by machine: `l40s/`, `gh200/`, `a40/`. Fresh runs write to the top of `results/`. |
 | `figures/` | Generated figures by machine: `l40s/`, `gh200/`. |
@@ -65,7 +65,7 @@ The repo was flat until tag `pre-cleanup-2026-12-12`; older docs and logs use th
 | `bash run_all.sh` | `bash scripts/run_all.sh` |
 | `results/*.jsonl` (L40S) | `results/l40s/` |
 | `kvplace/results/gh200/results/` | `results/gh200/` |
-| `kvplace/kvdiag/dflash_*.py` | `replay/dflash_*.py` |
+| `kvplace/kvdiag/dflash_*.py` | `simulator/dflash_*.py` |
 | `figs_8k/`, `figs_zc/` and the rest | `figures/l40s/` |
 
 Removed, and recoverable from the tag: the `kvdiag` stage harness (`audit`, `arms`,

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from replay.dflash_sim import replay, request_step, time_batch
+from simulator.dflash_sim import replay, request_step, time_batch
 
-EXAMPLE = Path(__file__).resolve().parents[1] / "replay/examples/dflash_batch.json"
+EXAMPLE = Path(__file__).resolve().parents[1] / "simulator/examples/dflash_batch.json"
 
 
 def test_example_microbatch_and_prefill():
@@ -47,7 +47,7 @@ def test_reference_dflash_cpu(block, monkeypatch):
     torch = pytest.importorskip("torch")
     dm = pytest.importorskip("dflash.model")
     from transformers import Qwen3Config, Qwen3ForCausalLM
-    from replay.dflash_capture import capture
+    from simulator.dflash_capture import capture
 
     def config(layers):
         cfg = Qwen3Config(vocab_size=32, hidden_size=32, intermediate_size=48,
@@ -78,7 +78,7 @@ def test_reference_dflash_cpu(block, monkeypatch):
 
 def test_gh200_capture_to_replay(tmp_path):
     from argparse import Namespace
-    from replay.dflash_gh200 import make_trace
+    from simulator.dflash_gh200 import make_trace
 
     first = dict(id="one", prompt_tokens=8192, output_limit=20, output_tokens=7,
                  block_size=16, acceptance_lengths=[2, 4], source="synthetic EOS fixture")
@@ -99,7 +99,7 @@ def test_gh200_capture_to_replay(tmp_path):
 
 
 def test_archive_holdout():
-    from replay.dflash_gh200 import validate
+    from simulator.dflash_gh200 import validate
 
     rows = validate()
     assert {(r["context_k"], r["block_size"]) for r in rows} == {(8, 1), (8, 16), (16, 1), (16, 16)}
@@ -108,7 +108,7 @@ def test_archive_holdout():
 
 
 def test_fcfs_pressure_and_shared_transfer():
-    from replay.dflash_server import serve
+    from simulator.dflash_server import serve
 
     cfg = json.loads(EXAMPLE.with_name("dflash_server.json").read_text())
     tight = serve(cfg, 450_000_000)
@@ -125,7 +125,7 @@ def test_fcfs_pressure_and_shared_transfer():
 
 
 def test_fcfs_prefill_only_and_idle_gap():
-    from replay.dflash_server import serve
+    from simulator.dflash_server import serve
 
     cfg = json.loads(EXAMPLE.with_name("dflash_server.json").read_text())
     cfg["requests"] = [dict(cfg["requests"][0], id=str(i), acceptance_lengths=[], arrival_ms=t)

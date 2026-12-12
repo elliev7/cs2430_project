@@ -16,5 +16,5 @@ Run its tests from inside the folder:
     cd archive/eviction_study && ../../.venv/bin/python -m pytest tests -c /dev/null --rootdir .
 
 `examples/llmservingsim/compare_dflash.py` imports the DFlash replay, which now lives in
-`replay/`; run it from the repo root with `kvdiag.dflash_sim` changed to `replay.dflash_sim`.
+`simulator/`; run it from the repo root with `kvdiag.dflash_sim` changed to `simulator.dflash_sim`.
 Running the harness itself needs a separate checkout of casys-kaist/LLMServingSim.
