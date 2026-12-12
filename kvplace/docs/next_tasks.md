@@ -29,17 +29,17 @@ Ellie's `run_arms.py` methodology so new numbers stay comparable with
 
 ## Code base
 
-Ellie's clone: `/Users/wencysuo/code/cs2430_project`, branch `gh200-followups` (base for all
-tasks). Key files: `kvoffload.py` (cache arms, `OffloadedKVCache`, `HostOffloadLayer`,
+The group repo (elliev7/cs2430_project), branch `gh200-followups` (base for all tasks). Below,
+`MAIN` is its main checkout on your machine: the first path printed by `git worktree list`. Key files: `kvoffload.py` (cache arms, `OffloadedKVCache`, `HostOffloadLayer`,
 `make_cache`), `hostmem.py` (mapped pinned tensors, CUDA ext via load_inline; CPU fallback),
 `run_arms.py` (driver), `test_kvoffload.py` (CPU correctness: outputs identical across arms;
 MUST stay green), `profile_step.py`, `followups.sh` (unattended GPU stages with
 `results/.done/f_<stage>` markers), `analyze.py`/`simulate.py` (cost model).
-Python: `/Users/wencysuo/code/cs2430_project/.venv/bin/python` (torch 2.13, transformers 5.15,
-dflash editable). No GPU, no triton, no flash_attn on this machine.
+Python: `$MAIN/.venv/bin/python`, created by `setup.sh` (torch 2.13, transformers 5.15, dflash
+editable). Assume no GPU, no triton and no flash_attn on a development machine.
 
-Each task works in its own git worktree:
-`git -C /Users/wencysuo/code/cs2430_project worktree add /Users/wencysuo/code/cs2430_wt/<task> -b task/<task> gh200-followups`
+Each task works in its own git worktree, in a `cs2430_wt/` folder next to `MAIN`:
+`git -C "$MAIN" worktree add "$(dirname "$MAIN")/cs2430_wt/<task>" -b task/<task> gh200-followups`
 and commits on `task/<task>`. Run tests from the worktree with the venv python above.
 
 ## Tasks
