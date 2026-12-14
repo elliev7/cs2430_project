@@ -25,8 +25,8 @@ def test_missing_step_field_fails_loudly():
         rd.summarize_request({"completion_tokens": 10, "e2e_latency": 1.0}, 100.0, 10.0, speculative=True)
 
 
-def test_engine_kwargs_eagle3():
-    kw = rd.engine_kwargs("eagle3", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8)
+def test_engine_kwargs_eagle3_chain():
+    kw = rd.engine_kwargs("eagle3_chain4", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8)
     assert kw["speculative_algorithm"] == "EAGLE3"
     assert kw["speculative_eagle_topk"] == 1
     assert kw["disable_radix_cache"] is True
@@ -37,12 +37,12 @@ def test_engine_kwargs_none_has_no_speculation():
     assert not any(k.startswith("speculative_") for k in kw)
 
 
-def test_dspine_needs_a_checkpoint():
+def test_dspark_needs_a_checkpoint():
     with pytest.raises(ValueError, match="--draft-model"):
-        rd.engine_kwargs("dspine", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8)
-    kw = rd.engine_kwargs("dspine", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8,
-                          draft_model="some/dspine-ckpt", algorithm="MY_ALGO")
-    assert kw["speculative_draft_model_path"] == "some/dspine-ckpt"
+        rd.engine_kwargs("dspark", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8)
+    kw = rd.engine_kwargs("dspark", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8,
+                          draft_model="some/dspark-ckpt", algorithm="MY_ALGO")
+    assert kw["speculative_draft_model_path"] == "some/dspark-ckpt"
     assert kw["speculative_algorithm"] == "MY_ALGO"
 
 
@@ -52,3 +52,28 @@ def test_engine_args_and_labels():
     with pytest.raises(ValueError):
         rd.parse_engine_args(["oops"])
     assert rd.context_label("speed:throughput_16k") == "16k"
+
+
+def test_eagle3_tree_settings_and_override():
+    kw = rd.engine_kwargs("eagle3_tree32", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8)
+    assert (kw["speculative_num_steps"], kw["speculative_eagle_topk"], kw["speculative_num_draft_tokens"]) == (6, 10, 32)
+    kw = rd.engine_kwargs("eagle3_tree16", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8,
+                          extra=rd.parse_engine_args(["speculative_num_steps=5", "speculative_eagle_topk=8"]))
+    assert (kw["speculative_num_steps"], kw["speculative_eagle_topk"], kw["speculative_num_draft_tokens"]) == (5, 8, 16)
+
+
+def test_legacy_drafter_names():
+    assert rd.canonical_drafter("eagle3") == "eagle3_chain4"
+    assert rd.canonical_drafter("dspine") == "dspark"
+    assert rd.canonical_drafter("dflash") == "dflash"
+    assert set(rd.LEGACY_DRAFTERS.values()) <= set(rd.DRAFTERS)
+
+
+def test_eagle3_tuned_needs_all_three_settings():
+    with pytest.raises(ValueError, match="speculative_eagle_topk"):
+        rd.engine_kwargs("eagle3_tuned", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8,
+                         extra={"speculative_num_steps": 5, "speculative_num_draft_tokens": 16})
+    kw = rd.engine_kwargs("eagle3_tuned", model="Qwen/Qwen3-8B", context_length=17000, mem_fraction=0.8,
+                          extra={"speculative_num_steps": 5, "speculative_eagle_topk": 8,
+                                 "speculative_num_draft_tokens": 32})
+    assert kw["speculative_draft_model_path"] == rd.EAGLE3_DRAFT

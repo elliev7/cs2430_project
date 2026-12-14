@@ -7,6 +7,11 @@ Reads <results>/drafters_8k.jsonl and drafters_16k.jsonl (one row per prompt and
   drafters_a40_summary.md         the same numbers as a Markdown table
   drafters_a40_table.tex          the LaTeX table used in the final report
   drafters_a40_per_prompt.csv     every row, with same_output_as_none (greedy output equals the no-drafter output)
+Only drafters that have rows are drawn. Older rows labelled eagle3 are read as eagle3_chain4.
+
+  python -m analysis.fig_drafters --tune results/a40/drafters_tune_8k.jsonl results/a40/drafters_tune_16k.jsonl
+
+prints the EAGLE-3 settings sweep from scripts/run_drafters.sh, one line per setting and context, fastest first.
 """
 
 import argparse
@@ -19,9 +24,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-ORDER = ["none", "eagle3", "dflash"]
-NAMES = {"none": "No drafter", "eagle3": "EAGLE-3", "dflash": "DFlash"}
-COLORS = {"none": "#257de0", "eagle3": "#f47230", "dflash": "#00b894"}
+from experiments.run_drafters import canonical_drafter
+
+ORDER = ["none", "eagle3_chain4", "eagle3_tree16", "eagle3_tree32", "eagle3_tuned", "dflash", "dspark"]
+NAMES = {"none": "No drafter", "eagle3_chain4": "EAGLE-3 chain, 4 tokens", "eagle3_tree16": "EAGLE-3 tree, 16 tokens",
+         "eagle3_tree32": "EAGLE-3 tree, 32 tokens", "eagle3_tuned": "EAGLE-3 tuned", "dflash": "DFlash",
+         "dspark": "DSpark"}
+COLORS = {"none": "#257de0", "eagle3_chain4": "#f9b48a", "eagle3_tree16": "#f47230", "eagle3_tree32": "#a8430f",
+          "eagle3_tuned": "#5c2408", "dflash": "#00b894", "dspark": "#7a5cc7"}
 CONTEXTS = ["8k", "16k"]
 
 
@@ -30,6 +40,10 @@ def load(results_dir: str) -> pd.DataFrame:
     rows = pd.concat([pd.read_json(os.path.join(results_dir, f"drafters_{c}.jsonl"), lines=True) for c in CONTEXTS],
                      ignore_index=True)
     rows["context"] = rows["context"].astype(str)
+    rows["drafter"] = rows["drafter"].map(canonical_drafter)
+    unknown = sorted(set(rows.drafter) - set(ORDER))
+    if unknown:
+        raise ValueError(f"drafters {unknown} have no entry in ORDER, NAMES and COLORS in fig_drafters.py")
     base = rows[rows.drafter == "none"].set_index(["context", "prompt_idx"]).out_hash
     if base.empty:
         raise ValueError("no rows with drafter 'none': run run_drafters.py with --drafter none first")
@@ -68,26 +82,31 @@ def write_tables(s: pd.DataFrame, out: str) -> None:
 
 
 def plot(rows: pd.DataFrame, s: pd.DataFrame, out: str) -> None:
-    """Two panels, tau and time per output token, grouped by context, one bar per drafter."""
+    """Two panels, tau and time per output token, grouped by context, one bar per drafter that has rows."""
     ink, muted = "#191919", "#666666"
     plt.rcParams.update({"font.size": 9, "axes.edgecolor": muted, "axes.labelcolor": ink,
                          "xtick.color": muted, "ytick.color": muted})
     fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.6))
-    width, gap = 0.26, 0.02
+    drafters = [d for d in ORDER if d in set(rows.drafter)]
+    gap = 0.02
+    width = 0.84 / len(drafters) - gap
+    value_size = 7.5 if len(drafters) <= 3 else 6
     panels = [("tau", "tau_se", "Tokens per verification step (τ)", "{:.2f}"),
               ("tpot_ms", "tpot_se", "Time per output token (ms)", "{:.1f}")]
     for ax, (col, se, label, fmt) in zip(axes, panels):
         for ci, ctx in enumerate(CONTEXTS):
-            for di, dr in enumerate(ORDER):
-                x = ci + (di - 1) * (width + gap)
-                r = s[(s.context == ctx) & (s.drafter == dr)].iloc[0]
+            for di, dr in enumerate(drafters):
+                x = ci + (di - (len(drafters) - 1) / 2) * (width + gap)
                 pts = rows[(rows.context == ctx) & (rows.drafter == dr)][col]
+                if pts.empty:
+                    continue
+                r = s[(s.context == ctx) & (s.drafter == dr)].iloc[0]
                 ax.bar(x, r[col], width, color=COLORS[dr], label=NAMES[dr] if ci == 0 else None, zorder=2)
-                ax.scatter(np.full(len(pts), x) + np.linspace(-0.06, 0.06, len(pts)), pts, s=9, color=ink,
+                ax.scatter(np.full(len(pts), x) + np.linspace(-0.22, 0.22, len(pts)) * width, pts, s=9, color=ink,
                            alpha=0.55, linewidths=0, zorder=3)
                 ax.errorbar(x, r[col], yerr=r[se], color=ink, capsize=2.5, lw=1, zorder=4)
                 ax.text(x, max(r[col] + r[se], pts.max()) * 1.03, fmt.format(r[col]), ha="center", va="bottom",
-                        fontsize=7.5, color=ink)
+                        fontsize=value_size, color=ink)
         ax.set_xticks([0, 1], ["8K context", "16K context"])
         ax.set_ylabel(label)
         ax.yaxis.grid(True, color="#e6e6e6", lw=0.6, zorder=0)
@@ -96,17 +115,35 @@ def plot(rows: pd.DataFrame, s: pd.DataFrame, out: str) -> None:
             ax.spines[side].set_visible(False)
         ax.set_ylim(0, ax.get_ylim()[1] * 1.08)
     fig.tight_layout(rect=(0, 0, 1, 0.9), w_pad=2.5)
-    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, ncol=3, loc="upper center",
-               bbox_to_anchor=(0.5, 1.0), fontsize=8.5, labelcolor=ink)
+    rows_of_legend = -(-len(drafters) // 3)
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, ncol=3, loc="lower center",
+               bbox_to_anchor=(0.5, 0.9), fontsize=8.5 if rows_of_legend == 1 else 7.5, labelcolor=ink)
     fig.savefig(os.path.join(out, "fig_drafters_a40.pdf"), bbox_inches="tight")
     fig.savefig(os.path.join(out, "fig_drafters_a40.png"), dpi=200, bbox_inches="tight")
+
+
+def tune_table(paths) -> pd.DataFrame:
+    """Mean over prompts per (context, speculative settings) from sweep files, fastest time per token first."""
+    rows = pd.concat([pd.read_json(p, lines=True) for p in paths], ignore_index=True)
+    rows["context"] = rows["context"].astype(str)
+    for key in ("speculative_num_steps", "speculative_eagle_topk", "speculative_num_draft_tokens"):
+        rows[key.removeprefix("speculative_")] = [setting[key] for setting in rows.settings]
+    table = (rows.groupby(["context", "drafter", "num_steps", "eagle_topk", "num_draft_tokens"])
+                 .agg(tau=("tau", "mean"), step_ms=("step_ms", "mean"), tpot_ms=("tpot_ms", "mean"),
+                      tpot_se=("tpot_ms", "sem"), prompts=("prompt_idx", "count"))
+                 .reset_index())
+    return table.sort_values(["context", "tpot_ms"]).reset_index(drop=True)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--results", default="results/a40", help="folder with drafters_8k.jsonl and drafters_16k.jsonl")
     p.add_argument("--out", default="figures/a40/figs_drafters")
+    p.add_argument("--tune", nargs="+", metavar="JSONL", help="print the settings sweep in these files and stop")
     args = p.parse_args()
+    if args.tune:
+        print(tune_table(args.tune).round(2).to_string(index=False))
+        return
     os.makedirs(args.out, exist_ok=True)
     rows = load(args.results)
     s = summarize(rows)

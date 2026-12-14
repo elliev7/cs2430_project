@@ -8,8 +8,16 @@ Two subcommands, because SGLang may need a different transformers version than t
       python -m experiments.run_drafters prompts --dataset speed:throughput_16k --max-samples 6 \
           --out results/drafter_prompts_16k.json
   run      (SGLang venv)  measure one drafter on those prompts, one JSON line per prompt
-      python -m experiments.run_drafters run --prompts results/drafter_prompts_16k.json --drafter eagle3 \
+      python -m experiments.run_drafters run --prompts results/drafter_prompts_16k.json --drafter eagle3_tree16 \
           --out results/drafters_16k.jsonl
+
+Drafters. EAGLE-3 has three fixed settings, named by draft shape and tokens verified per step:
+  eagle3_chain4   3 steps, top-1, 4 tokens    one chain; at most 4 tokens per step
+  eagle3_tree16   3 steps, top-4, 16 tokens   the EAGLE-3 example in SGLang's speculative decoding docs
+  eagle3_tree32   6 steps, top-10, 32 tokens  the launch command on the Tengyunw/qwen3_8b_eagle3 model card
+  eagle3_tuned    no settings of its own: pass the three chosen by the sweep with --engine-arg
+dspark has no default checkpoint (--draft-model). Any speculative_* setting can be overridden with --engine-arg,
+which is how scripts/run_drafters.sh sweeps EAGLE-3; the settings used are written to every row.
 
 Per prompt, greedy, prefix caching off: a 1-token generate gives prefill_ms, a max_new_tokens generate gives
 total_ms. decode_ms = total_ms - prefill_ms, tau = new_tokens / verify_steps, step_ms = decode_ms / verify_steps,
@@ -22,14 +30,34 @@ import json
 import os
 import time
 
+EAGLE3_DRAFT = "Tengyunw/qwen3_8b_eagle3"
+
 DRAFTERS = {
     "none": dict(algorithm=None, draft=None, settings={}),
     "dflash": dict(algorithm="DFLASH", draft="z-lab/Qwen3-8B-DFlash-b16",
                    settings=dict(speculative_num_draft_tokens=16)),
-    "eagle3": dict(algorithm="EAGLE3", draft="Tengyunw/qwen3_8b_eagle3",
-                   settings=dict(speculative_num_steps=3, speculative_eagle_topk=1, speculative_num_draft_tokens=4)),
-    "dspine": dict(algorithm="DSPINE", draft=None, settings=dict(speculative_num_draft_tokens=16)),
+    "eagle3_chain4": dict(algorithm="EAGLE3", draft=EAGLE3_DRAFT,
+                          settings=dict(speculative_num_steps=3, speculative_eagle_topk=1,
+                                        speculative_num_draft_tokens=4)),
+    "eagle3_tree16": dict(algorithm="EAGLE3", draft=EAGLE3_DRAFT,
+                          settings=dict(speculative_num_steps=3, speculative_eagle_topk=4,
+                                        speculative_num_draft_tokens=16)),
+    "eagle3_tree32": dict(algorithm="EAGLE3", draft=EAGLE3_DRAFT,
+                          settings=dict(speculative_num_steps=6, speculative_eagle_topk=10,
+                                        speculative_num_draft_tokens=32)),
+    "eagle3_tuned": dict(algorithm="EAGLE3", draft=EAGLE3_DRAFT, settings={}),
+    "dspark": dict(algorithm="DSPARK", draft=None, settings=dict(speculative_num_draft_tokens=16)),
 }
+
+EAGLE3_SETTINGS = ("speculative_num_steps", "speculative_eagle_topk", "speculative_num_draft_tokens")
+
+LEGACY_DRAFTERS = {"eagle3": "eagle3_chain4", "dspine": "dspark"}
+
+
+def canonical_drafter(name: str) -> str:
+    """Current name for a drafter label found in an older result file."""
+    return LEGACY_DRAFTERS.get(name, name)
+
 
 VERIFY_STEP_FIELD = "spec_verify_ct"
 
@@ -76,6 +104,9 @@ def engine_kwargs(drafter: str, *, model: str, context_length: int, mem_fraction
         kwargs.update(speculative_algorithm=algorithm or spec["algorithm"],
                       speculative_draft_model_path=draft, **spec["settings"])
     kwargs.update(extra or {})
+    missing = [k for k in EAGLE3_SETTINGS if kwargs.get("speculative_algorithm") == "EAGLE3" and k not in kwargs]
+    if missing:
+        raise ValueError(f"drafter {drafter!r} needs {missing}; pass each as --engine-arg KEY=VALUE")
     return kwargs
 
 
@@ -109,7 +140,10 @@ def cmd_prompts(args):
 
     tok = AutoTokenizer.from_pretrained(args.model)
     prompts = []
-    for i, text in enumerate(load_prompts(args.dataset, args.max_samples)):
+    texts = load_prompts(args.dataset, args.skip + args.max_samples)[args.skip:]
+    if len(texts) < args.max_samples:
+        raise SystemExit(f"{args.dataset} has only {len(texts)} prompts after skipping {args.skip}")
+    for i, text in enumerate(texts, start=args.skip):
         chat = apply_chat_template(tok, [{"role": "user", "content": text}], args.reasoning)
         ids = tok.encode(chat, add_special_tokens=False)
         if args.max_prompt_tokens and len(ids) > args.max_prompt_tokens:
@@ -181,6 +215,8 @@ def main():
     pp.add_argument("--model", default="Qwen/Qwen3-8B")
     pp.add_argument("--dataset", default="speed:throughput_16k")
     pp.add_argument("--max-samples", type=int, default=6)
+    pp.add_argument("--skip", type=int, default=0,
+                    help="leave out the first N prompts, so a tuning set and a reporting set do not overlap")
     pp.add_argument("--reasoning", default="off", help="same default as run_arms.py")
     pp.add_argument("--max-prompt-tokens", type=int, default=None, help="truncate long prompts (left)")
     pp.add_argument("--out", required=True)
@@ -191,7 +227,7 @@ def main():
     pr.add_argument("--max-samples", type=int, default=None, help="first N prompts only, for smoke tests")
     pr.add_argument("--max-new-tokens", type=int, default=256)
     pr.add_argument("--algorithm", default=None, help="override SGLang's --speculative-algorithm name")
-    pr.add_argument("--draft-model", default=None, help="override the draft checkpoint (required for dspine)")
+    pr.add_argument("--draft-model", default=None, help="override the draft checkpoint (required for dspark)")
     pr.add_argument("--mem-fraction", type=float, default=0.8, help="sgl.Engine mem_fraction_static")
     pr.add_argument("--engine-arg", action="append", metavar="KEY=VALUE", help="extra sgl.Engine argument")
     pr.add_argument("--out", required=True)
