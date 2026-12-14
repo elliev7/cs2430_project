@@ -19,7 +19,8 @@ Drafters. EAGLE-3 has three fixed settings, named by draft shape and tokens veri
 dspark has no default checkpoint (--draft-model). Any speculative_* setting can be overridden with --engine-arg,
 which is how scripts/run_drafters.sh sweeps EAGLE-3; the settings used are written to every row.
 
-Per prompt, greedy, prefix caching off: a 1-token generate gives prefill_ms, a max_new_tokens generate gives
+One untimed generate on the first prompt at full length comes first, so one-time kernel compilation is not
+counted in any prefill_ms. Per prompt, greedy, prefix caching off: a 1-token generate gives prefill_ms, a max_new_tokens generate gives
 total_ms. decode_ms = total_ms - prefill_ms, tau = new_tokens / verify_steps, step_ms = decode_ms / verify_steps,
 tpot_ms = decode_ms / new_tokens. With no drafter every token is one step, so tau = 1.
 """
@@ -173,15 +174,16 @@ def cmd_run(args):
         spec = json.load(f)
     prompts = spec["prompts"][: args.max_samples] if args.max_samples else spec["prompts"]
     longest = max(len(p["ids"]) for p in prompts)
+    engine_args = parse_engine_args(args.engine_arg)
     kwargs = engine_kwargs(args.drafter, model=spec["model"], context_length=longest + args.max_new_tokens + 64,
                            mem_fraction=args.mem_fraction, algorithm=args.algorithm, draft_model=args.draft_model,
-                           extra=parse_engine_args(args.engine_arg))
+                           extra=engine_args)
     speculative = args.drafter != "none"
     print(f"{args.drafter}: {len(prompts)} prompts, engine {kwargs}")
 
     engine = sgl.Engine(**kwargs)
     try:
-        _generate(engine, prompts[0]["ids"][:128], 8) # warmup, discarded
+        _generate(engine, prompts[0]["ids"], 8)  # warmup at full prompt length, discarded
         os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
         gpu = _gpu_name()
         for p in prompts:
@@ -191,7 +193,8 @@ def cmd_run(args):
                        prompt_tokens=len(p["ids"]),
                        **summarize_request(out["meta_info"], total_ms, prefill_ms, speculative),
                        out_hash=out_hash(out["text"]), gpu=gpu, sglang_version=sgl.__version__,
-                       settings={k: v for k, v in kwargs.items() if k.startswith("speculative_")})
+                       settings={k: v for k, v in kwargs.items() if k.startswith("speculative_")},
+                       engine_args={k: v for k, v in engine_args.items() if not k.startswith("speculative_")})
             with open(args.out, "a") as f:
                 f.write(json.dumps(row) + "\n")
             print(f"  prompt {p['idx']}: tau {row['tau']:.2f}, step {row['step_ms']:.1f} ms, "

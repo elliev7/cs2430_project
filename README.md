@@ -77,6 +77,17 @@ raise an error and are not listed here.
 - **Nothing GPU-side has been run since the 2026-12-12 restructure and arm rename.** The CPU
   tests pass; the experiment drivers, the shell pipelines and the Triton kernel have not been
   run in the new layout.
+- **Drafter comparison in SGLang (`scripts/run_drafters.sh`):** run on A40s only, SGLang 1.0.0, in
+  an environment separate from `.venv` that `scripts/setup.sh` does not create (it also needs
+  `ninja` on `PATH`). The two result sets use different attention backends and must not be
+  mixed: `results/a40/` is `triton`, `results/a40_flashinfer/` is SGLang's default. Greedy
+  no-drafter output differs between the two backends on 8 of 12 prompts, so
+  `same_output_as_none` is only meaningful within one result set.
+- **DFlash in SGLang with the default attention backend:** not measured. On a box with the CUDA
+  12.8 toolkit its sampling kernel does not compile, with either backend; the DFlash rows in
+  `results/a40/` come from a different A40 instance. EAGLE-3 tree settings under `triton` have a
+  verification step that grows with context (59 ms at 8K, 81 ms at 16K, against 39 and 41 ms on
+  the default backend), so the `triton` rows understate EAGLE-3 trees.
 - **`kvoffload/kv_host_attn.py` (Triton kernel):** run on an A40 in bf16 and fp16. Not run on
   the GH200, with batch size above 1, or under the Triton interpreter.
 - **`kv_host_attn` default `nsplit`:** tuned for K/V in mapped host memory (about 4 programs

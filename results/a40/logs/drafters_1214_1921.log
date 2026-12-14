@@ -1,0 +1,6 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+4 prompts, 8048-8905 tokens -> results/a40/drafter_prompts_tune_8k.json
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+4 prompts, 15957-16453 tokens -> results/a40/drafter_prompts_tune_16k.json
+== stage prompts done in 15 s
+ALL_DONE

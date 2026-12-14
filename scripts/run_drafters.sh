@@ -5,12 +5,13 @@
 #   PY_SGLANG=... EAGLE3_TUNED=5:8:32 bash scripts/run_drafters.sh report figures
 # Stages
 #   prompts  token ids for a reporting set (first N prompts) and a tuning set (the next TUNE_N), per context
-#   tune     EAGLE-3 settings sweep (GRID, steps:topk:tokens) on the tuning set only
+#   tune     EAGLE-3 settings sweep (GRID, steps:topk:tokens) on the tuning set only; a point that already has
+#            rows is skipped, so a second run with a different GRID adds to the sweep
 #   report   every drafter in DRAFTERS on the reporting set; a drafter that already has rows is skipped
 #   figures  sweep table, then the figure and tables
 # Choose EAGLE3_TUNED from the sweep table before running report; the reporting set is never used to choose it.
 # Knobs: RESULTS (results/a40), CONTEXTS ("8k 16k"), N (6), TUNE_N (4), NEW_TOKENS (256), DRAFTERS, GRID,
-#        ENGINE_ARGS (extra sgl.Engine arguments, KEY=VALUE, applied to every run).
+#        ENGINE_ARGS (extra sgl.Engine arguments, KEY=VALUE, applied to every run and written to every row; empty means SGLang's defaults).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -21,7 +22,7 @@ TUNE_N=${TUNE_N:-4}
 NEW_TOKENS=${NEW_TOKENS:-256}
 DRAFTERS=${DRAFTERS:-"none dflash eagle3_chain4 eagle3_tree16 eagle3_tree32"}
 GRID=${GRID:-"3:1:4 3:4:8 3:4:16 5:4:16 5:8:32 6:10:32 6:10:64"}
-ENGINE_ARGS=${ENGINE_ARGS:-"attention_backend=triton sampling_backend=pytorch"}
+ENGINE_ARGS=${ENGINE_ARGS-""}
 EAGLE3_TUNED=${EAGLE3_TUNED:-}
 PY_REPO=${PY_REPO:-.venv/bin/python}
 STAGES=${*:-"prompts tune report figures"}
@@ -34,6 +35,8 @@ engine_flags() { for kv in $ENGINE_ARGS "$@"; do printf -- '--engine-arg %s ' "$
 eagle3_flags() { IFS=: read -r steps topk tokens <<< "$1"
                  echo "speculative_num_steps=$steps speculative_eagle_topk=$topk speculative_num_draft_tokens=$tokens"; }
 has_rows()     { [[ -f "$1" ]] && grep -q -E "\"drafter\": \"($2)\"" "$1"; }
+has_point()    { IFS=: read -r steps topk tokens <<< "$2"
+                 [[ -f "$1" ]] && grep -q -F "\"speculative_num_steps\": $steps, \"speculative_eagle_topk\": $topk, \"speculative_num_draft_tokens\": $tokens}" "$1"; }
 need_sglang()  { [[ -n "${PY_SGLANG:-}" ]] || { echo "ERROR: set PY_SGLANG to the SGLang environment's python"; exit 1; }
                  nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
                  "$PY_SGLANG" -m pip freeze | grep -i -E "^(sglang|torch|transformers|flashinfer|triton)" || true
@@ -50,8 +53,8 @@ stage_prompts() {
 stage_tune() {
   need_sglang
   for c in $CONTEXTS; do
-    rm -f "$RESULTS/drafters_tune_$c.jsonl"
     for point in $GRID; do
+      if has_point "$RESULTS/drafters_tune_$c.jsonl" "$point"; then echo "== tune $c EAGLE-3 $point: rows exist, skipped"; continue; fi
       echo "== tune $c EAGLE-3 $point"
       # shellcheck disable=SC2046
       "$PY_SGLANG" -m experiments.run_drafters run --prompts "$RESULTS/drafter_prompts_tune_$c.json" \
@@ -79,7 +82,7 @@ stage_figures() {
   tune_files=$(ls "$RESULTS"/drafters_tune_*.jsonl 2>/dev/null || true)
   # shellcheck disable=SC2086
   [[ -z "$tune_files" ]] || "$PY_REPO" -m analysis.fig_drafters --tune $tune_files
-  "$PY_REPO" -m analysis.fig_drafters --results "$RESULTS" --out "figures/$(basename "$RESULTS")/figs_drafters"; }
+  "$PY_REPO" -m analysis.fig_drafters --results "$RESULTS"; }
 
 for s in $STAGES; do
   start=$SECONDS

@@ -2,11 +2,13 @@
 
   python -m analysis.fig_drafters --results results/a40 --out figures/a40/figs_drafters
 
-Reads <results>/drafters_8k.jsonl and drafters_16k.jsonl (one row per prompt and drafter) and writes to --out:
-  fig_drafters_a40.pdf / .png     tau and time per output token by drafter and context (mean, SE, per-prompt dots)
-  drafters_a40_summary.md         the same numbers as a Markdown table
-  drafters_a40_table.tex          the LaTeX table used in the final report
-  drafters_a40_per_prompt.csv     every row, with same_output_as_none (greedy output equals the no-drafter output)
+Reads <results>/drafters_8k.jsonl and drafters_16k.jsonl (one row per prompt and drafter) and writes to --out,
+with <name> the last part of the --results path:
+  fig_drafters_<name>.pdf / .png     tau and time per output token by drafter and context (mean, SE, per-prompt dots)
+  drafters_<name>_summary.md         the same numbers as a Markdown table
+  drafters_<name>_table.tex          the LaTeX table used in the final report
+  drafters_<name>_per_prompt.csv     every row, with same_output_as_none (greedy output equals the no-drafter output)
+--out defaults to figures/<name>/figs_drafters.
 Only drafters that have rows are drawn. Older rows labelled eagle3 are read as eagle3_chain4.
 
   python -m analysis.fig_drafters --tune results/a40/drafters_tune_8k.jsonl results/a40/drafters_tune_16k.jsonl
@@ -63,7 +65,7 @@ def summarize(rows: pd.DataFrame) -> pd.DataFrame:
     return s.sort_values(["_c", "_d"]).drop(columns=["_c", "_d"]).reset_index(drop=True)
 
 
-def write_tables(s: pd.DataFrame, out: str) -> None:
+def write_tables(s: pd.DataFrame, out: str, name: str) -> None:
     """Markdown and LaTeX versions of the summary table."""
     md = ["| Context | Drafter | τ (tokens/step) | Step (ms) | Time per token (ms) | Same output as no drafter |",
           "| --- | --- | --- | --- | --- | --- |"]
@@ -75,13 +77,13 @@ def write_tables(s: pd.DataFrame, out: str) -> None:
         tex.append(f"{r.context.upper()} & {NAMES[r.drafter]} & {r.tau:.2f} & {r.step_ms:.1f} & {r.tpot_ms:.1f} & "
                    f"{int(r.same_output)}/{int(r.prompts)} \\\\")
     tex += [r"\bottomrule", r"\end{tabular}"]
-    with open(os.path.join(out, "drafters_a40_summary.md"), "w") as f:
+    with open(os.path.join(out, f"drafters_{name}_summary.md"), "w") as f:
         f.write("\n".join(md) + "\n\nMean over prompts ± standard error, whole KV cache on the GPU.\n")
-    with open(os.path.join(out, "drafters_a40_table.tex"), "w") as f:
+    with open(os.path.join(out, f"drafters_{name}_table.tex"), "w") as f:
         f.write("\n".join(tex) + "\n")
 
 
-def plot(rows: pd.DataFrame, s: pd.DataFrame, out: str) -> None:
+def plot(rows: pd.DataFrame, s: pd.DataFrame, out: str, name: str) -> None:
     """Two panels, tau and time per output token, grouped by context, one bar per drafter that has rows."""
     ink, muted = "#191919", "#666666"
     plt.rcParams.update({"font.size": 9, "axes.edgecolor": muted, "axes.labelcolor": ink,
@@ -118,8 +120,8 @@ def plot(rows: pd.DataFrame, s: pd.DataFrame, out: str) -> None:
     rows_of_legend = -(-len(drafters) // 3)
     fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, ncol=3, loc="lower center",
                bbox_to_anchor=(0.5, 0.9), fontsize=8.5 if rows_of_legend == 1 else 7.5, labelcolor=ink)
-    fig.savefig(os.path.join(out, "fig_drafters_a40.pdf"), bbox_inches="tight")
-    fig.savefig(os.path.join(out, "fig_drafters_a40.png"), dpi=200, bbox_inches="tight")
+    fig.savefig(os.path.join(out, f"fig_drafters_{name}.pdf"), bbox_inches="tight")
+    fig.savefig(os.path.join(out, f"fig_drafters_{name}.png"), dpi=200, bbox_inches="tight")
 
 
 def tune_table(paths) -> pd.DataFrame:
@@ -138,19 +140,21 @@ def tune_table(paths) -> pd.DataFrame:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--results", default="results/a40", help="folder with drafters_8k.jsonl and drafters_16k.jsonl")
-    p.add_argument("--out", default="figures/a40/figs_drafters")
+    p.add_argument("--out", default=None)
     p.add_argument("--tune", nargs="+", metavar="JSONL", help="print the settings sweep in these files and stop")
     args = p.parse_args()
     if args.tune:
         print(tune_table(args.tune).round(2).to_string(index=False))
         return
+    name = os.path.basename(os.path.normpath(args.results))
+    args.out = args.out or f"figures/{name}/figs_drafters"
     os.makedirs(args.out, exist_ok=True)
     rows = load(args.results)
     s = summarize(rows)
-    rows.to_csv(os.path.join(args.out, "drafters_a40_per_prompt.csv"), index=False)
-    write_tables(s, args.out)
-    plot(rows, s, args.out)
-    print(open(os.path.join(args.out, "drafters_a40_summary.md")).read())
+    rows.to_csv(os.path.join(args.out, f"drafters_{name}_per_prompt.csv"), index=False)
+    write_tables(s, args.out, name)
+    plot(rows, s, args.out, name)
+    print(open(os.path.join(args.out, f"drafters_{name}_summary.md")).read())
 
 
 if __name__ == "__main__":
