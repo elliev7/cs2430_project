@@ -40,6 +40,15 @@ Archived result files and older docs use the old names. The loaders in `analysis
 `simulator/` and the `--arms` flag accept both; the mapping is in `kvoffload/arms.py`.
 The result column `matches_hbm` (output identical to the all-GPU arm) keeps its old name.
 
+The offloaded arms also take a placement: `--resident-layers R` sets how many layers' KV the
+GPU holds, and `--resident-mode` picks which ones. `first` (the default) keeps layers 0 to R-1,
+`last` keeps the last R, and `interleaved` spreads the R layers evenly. Two more modes are for
+`copy_prefetch` only. `rotate_fullcopy` is rotation as in Pie: every layer has a CPU copy, and
+the GPU holds R layers plus `--num-slots` spare buffers. A layer held in CPU memory is fetched
+into a spare buffer before its turn, and when it runs, the layer that ran just before it gives
+up its buffer. `rotate_writeback` also writes that layer back to the CPU in full. Pass a comma
+list to compare placements in one run; details are in the docstring of `kvoffload/cache.py`.
+
 ## Quick start (laptop, CPU only)
 
 Use Python 3.12 or newer, from the repo root:

@@ -13,6 +13,12 @@ Examples
   # offload-fraction sweep for the break-even plot (R = layers kept in HBM)
   python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 6 --arms copy_prefetch \
       --resident-layers 0,9,18,27 --block-sizes 1,16 --out results/sweep_16k.jsonl
+
+  # the four placements of the report's placement figure at the same R, in one run
+  # (num_slots 2,3: unless 1/f is a whole number, interleaving needs a third buffer to reach its bound)
+  python -m experiments.run_arms --dataset speed:throughput_16k --max-samples 6 --arms all_gpu,copy_prefetch \
+      --resident-mode first,interleaved,rotate_writeback,rotate_fullcopy --resident-layers 9,18,27 \
+      --num-slots 2,3 --block-sizes 1,16 --out results/placement_16k.jsonl
 """
 
 import argparse
@@ -56,20 +62,23 @@ def load_prompts(name, n):
 
 def arm_grid(args):
     grid = []
+    modes = args.resident_mode.split(",")
     for arm in map(canonical, args.arms.split(",")):
         if arm == "copy_prefetch":
-            for r in [int(x) for x in args.resident_layers.split(",")]:
-                for s in [int(x) for x in args.num_slots.split(",")]:
-                    for phase in [int(x) for x in args.phase_prefetch.split(",")]:
-                        grid.append((arm, dict(resident_layers=r, num_slots=s, phase_prefetch=bool(phase),
-                                               tail_keep=args.tail_keep, flush_chunk=args.flush_chunk,
-                                               resident_mode=args.resident_mode)))
+            for mode in modes:
+                for r in [int(x) for x in args.resident_layers.split(",")]:
+                    for s in [int(x) for x in args.num_slots.split(",")]:
+                        for phase in [int(x) for x in args.phase_prefetch.split(",")]:
+                            grid.append((arm, dict(resident_layers=r, num_slots=s, phase_prefetch=bool(phase),
+                                                   tail_keep=args.tail_keep, flush_chunk=args.flush_chunk,
+                                                   resident_mode=mode)))
         elif arm == "zerocopy":
-            for r in [int(x) for x in args.resident_layers.split(",")]:
-                for split in [int(x) for x in args.zc_split.split(",")]:
-                    grid.append((arm, dict(resident_layers=r, tail_keep=args.tail_keep,
-                                           flush_chunk=args.flush_chunk, resident_mode=args.resident_mode,
-                                           split_attn=bool(split))))
+            for mode in modes:
+                for r in [int(x) for x in args.resident_layers.split(",")]:
+                    for split in [int(x) for x in args.zc_split.split(",")]:
+                        grid.append((arm, dict(resident_layers=r, tail_keep=args.tail_keep,
+                                               flush_chunk=args.flush_chunk, resident_mode=mode,
+                                               split_attn=bool(split))))
         elif arm == "copy_on_demand":
             grid.append((arm, dict(tail_keep=args.tail_keep, flush_chunk=args.flush_chunk)))
         else:
@@ -87,7 +96,10 @@ def main():
     p.add_argument("--block-sizes", default="16", help="1 = autoregressive baseline")
     p.add_argument("--arms", default="all_gpu,hf_roundtrip_copy,copy_on_demand,copy_prefetch")
     p.add_argument("--resident-layers", default="0")
-    p.add_argument("--resident-mode", default="first", help="which R layers stay in HBM: first | last")
+    p.add_argument("--resident-mode", default="first",
+                   help="placement of the R layers kept in HBM: first | last | interleaved (copy_prefetch and "
+                   "zerocopy), rotate_fullcopy | rotate_writeback (copy_prefetch only; R layers held plus "
+                   "--num-slots spare buffers), or a comma list to compare them in one run")
     p.add_argument("--num-slots", default="2")
     p.add_argument("--phase-prefetch", default="1", help="'1', '0', or '0,1' to ablate")
     p.add_argument("--zc-split", default="0", help="zerocopy: '1' = host prefix + HBM tail split attention "
@@ -112,6 +124,12 @@ def main():
     p.add_argument("--out", default="results/run.jsonl")
     p.add_argument("--device", default="cuda:0")
     args = p.parse_args()
+    modes = args.resident_mode.split(",")
+    unknown = [m for m in modes if m not in ko.RESIDENT_MODES]
+    if unknown:
+        p.error(f"--resident-mode {','.join(unknown)}: choose from {', '.join(ko.RESIDENT_MODES)}")
+    if any(m in ko.ROTATE_MODES for m in modes) and "zerocopy" in map(canonical, args.arms.split(",")):
+        p.error("rotation modes need staged copying: run zerocopy in a separate invocation without them")
 
     from dflash.benchmark import apply_chat_template, load_transformers_models, stop_token_ids
     import dflash.model as dm
@@ -190,6 +208,8 @@ def main():
                         "d2h_mb_per_step": hook.stats.d2h_bytes / 1e6 / steps,
                         "suppressed_mb_total": hook.stats.suppressed_bytes / 1e6,
                         "zc_read_mb_per_step": hook.stats.zc_read_bytes / 1e6 / steps,
+                        "swaps_per_step": hook.stats.swaps / steps,
+                        "writeback_mb_per_step": hook.stats.writeback_bytes / 1e6 / steps,
                         "kv_bytes_per_token": per_tok,
                         "graph_replays": graph.replays if graph else 0,
                         "graph_step_share": graph.replays / max(1, graph.replays + graph.eager_decode) if graph else None,
