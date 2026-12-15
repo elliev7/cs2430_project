@@ -14,6 +14,11 @@ Only drafters that have rows are drawn. Older rows labelled eagle3 are read as e
   python -m analysis.fig_drafters --tune results/a40/drafters_tune_8k.jsonl results/a40/drafters_tune_16k.jsonl
 
 prints the EAGLE-3 settings sweep from scripts/run_drafters.sh, one line per setting and context, fastest first.
+
+  python -m analysis.fig_drafters --results results/a40_flashinfer --divergence results/a40_flashinfer/none_logprobs_*.jsonl
+
+prints, for each greedy output that differs from the no-drafter output, the first differing position and how
+close the no-drafter model's first and second choices were there.
 """
 
 import argparse
@@ -137,12 +142,50 @@ def tune_table(paths) -> pd.DataFrame:
     return table.sort_values(["context", "tpot_ms"]).reset_index(drop=True)
 
 
+def divergence(results_dir: str, logprob_files) -> pd.DataFrame:
+    """Where each drafter's greedy output first leaves the no-drafter output, one line per differing prompt.
+
+    logprob_files are no-drafter runs made with run_drafters.py --top-logprobs 2. At the first differing
+    position, gap is the no-drafter log-probability of its own token minus that of its second choice, and
+    took_second says whether the drafter's token is that second choice.
+    """
+    rows = load(results_dir)
+    if "output_ids" not in rows.columns:
+        raise ValueError(f"rows in {results_dir} have no output_ids; rerun with the current run_drafters.py")
+    top = pd.concat([pd.read_json(p, lines=True) for p in logprob_files], ignore_index=True)
+    top["context"] = top["context"].astype(str)
+    top = top.set_index(["context", "prompt_idx"])
+    base = rows[rows.drafter == "none"].set_index(["context", "prompt_idx"]).output_ids
+    found = []
+    for r in rows[(rows.drafter != "none") & rows.output_ids.notna()].itertuples():
+        ref = base[(r.context, r.prompt_idx)]
+        at = next((i for i, (a, b) in enumerate(zip(ref, r.output_ids)) if a != b), None)
+        if at is None:
+            continue
+        logged = top.loc[(r.context, r.prompt_idx)]
+        if logged.output_ids[: at + 1] != ref[: at + 1]:
+            raise ValueError(f"the --top-logprobs run differs from the no-drafter run before position {at} "
+                             f"({r.context}, prompt {r.prompt_idx}); make both with the same engine arguments")
+        (first_lp, _), (second_lp, second_tok) = logged.top_logprobs[at][:2]
+        found.append(dict(context=r.context, drafter=r.drafter, prompt_idx=r.prompt_idx, position=at,
+                          gap=first_lp - second_lp, took_second=r.output_ids[at] == second_tok))
+    return pd.DataFrame(found)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--results", default="results/a40", help="folder with drafters_8k.jsonl and drafters_16k.jsonl")
     p.add_argument("--out", default=None)
     p.add_argument("--tune", nargs="+", metavar="JSONL", help="print the settings sweep in these files and stop")
+    p.add_argument("--divergence", nargs="+", metavar="JSONL",
+                   help="no-drafter runs made with --top-logprobs 2: print where outputs first differ and stop")
     args = p.parse_args()
+    if args.divergence:
+        d = divergence(args.results, args.divergence)
+        print(d.round(3).to_string(index=False))
+        print(d.groupby(["context", "drafter"]).agg(differing=("gap", "size"), median_gap=("gap", "median"),
+                                                    max_gap=("gap", "max"), took_second=("took_second", "sum")).round(3))
+        return
     if args.tune:
         print(tune_table(args.tune).round(2).to_string(index=False))
         return

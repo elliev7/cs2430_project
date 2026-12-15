@@ -77,3 +77,26 @@ def test_eagle3_tuned_needs_all_three_settings():
                           extra={"speculative_num_steps": 5, "speculative_eagle_topk": 8,
                                  "speculative_num_draft_tokens": 32})
     assert kw["speculative_draft_model_path"] == rd.EAGLE3_DRAFT
+
+
+def test_divergence_reports_first_differing_position(tmp_path):
+    import json
+
+    from analysis import fig_drafters
+
+    def row(drafter, ids, **extra):
+        return dict(drafter=drafter, context="8k", prompt_idx=0, out_hash=str(ids), output_ids=ids, **extra)
+
+    for context in fig_drafters.CONTEXTS:
+        rows = [row("none", [5, 6, 7]), row("dflash", [5, 6, 9]), row("eagle3_tree16", [5, 6, 7])]
+        (tmp_path / f"drafters_{context}.jsonl").write_text(
+            "\n".join(json.dumps(dict(r, context=context)) for r in rows))
+    logged = [dict(row("none", [5, 6, 7]), context=c,
+                   top_logprobs=[[[-0.1, 5], [-3.0, 1]], [[-0.2, 6], [-2.0, 2]], [[-0.7, 7], [-0.75, 9]]])
+              for c in fig_drafters.CONTEXTS]
+    (tmp_path / "logprobs.jsonl").write_text("\n".join(json.dumps(r) for r in logged))
+    d = fig_drafters.divergence(str(tmp_path), [str(tmp_path / "logprobs.jsonl")])
+    assert list(d.drafter) == ["dflash", "dflash"]
+    assert list(d.position) == [2, 2]
+    assert d.gap.iloc[0] == pytest.approx(0.05)
+    assert d.took_second.all()
