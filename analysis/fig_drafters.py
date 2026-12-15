@@ -1,6 +1,6 @@
 """fig_drafters.py -- figure and tables for the drafter comparison (H6) from run_drafters.py results. No GPU.
 
-  python -m analysis.fig_drafters --results results/a40 --out figures/a40/figs_drafters
+  python -m analysis.fig_drafters --results results/a40_flashinfer
 
 Reads <results>/drafters_8k.jsonl and drafters_16k.jsonl (one row per prompt and drafter) and writes to --out,
 with <name> the last part of the --results path:
@@ -11,7 +11,7 @@ with <name> the last part of the --results path:
 --out defaults to figures/<name>/figs_drafters.
 Only drafters that have rows are drawn. Older rows labelled eagle3 are read as eagle3_chain4.
 
-  python -m analysis.fig_drafters --tune results/a40/drafters_tune_8k.jsonl results/a40/drafters_tune_16k.jsonl
+  python -m analysis.fig_drafters --tune results/a40_flashinfer/drafters_tune_8k.jsonl results/a40_flashinfer/drafters_tune_16k.jsonl
 
 prints the EAGLE-3 settings sweep from scripts/run_drafters.sh, one line per setting and context, fastest first.
 
@@ -174,7 +174,7 @@ def divergence(results_dir: str, logprob_files) -> pd.DataFrame:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--results", default="results/a40", help="folder with drafters_8k.jsonl and drafters_16k.jsonl")
+    p.add_argument("--results", default="results/a40_flashinfer", help="folder with drafters_8k.jsonl and drafters_16k.jsonl")
     p.add_argument("--out", default=None)
     p.add_argument("--tune", nargs="+", metavar="JSONL", help="print the settings sweep in these files and stop")
     p.add_argument("--divergence", nargs="+", metavar="JSONL",
