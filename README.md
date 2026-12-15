@@ -78,16 +78,21 @@ raise an error and are not listed here.
   tests pass; the experiment drivers, the shell pipelines and the Triton kernel have not been
   run in the new layout.
 - **Drafter comparison in SGLang (`scripts/run_drafters.sh`):** run on A40s only, SGLang 1.0.0, in
-  an environment separate from `.venv` that `scripts/setup.sh` does not create (it also needs
-  `ninja` on `PATH`). The two result sets use different attention backends and must not be
-  mixed: `results/a40/` is `triton`, `results/a40_flashinfer/` is SGLang's default. Greedy
-  no-drafter output differs between the two backends on 8 of 12 prompts, so
-  `same_output_as_none` is only meaningful within one result set.
-- **DFlash in SGLang with the default attention backend:** not measured. On a box with the CUDA
-  12.8 toolkit its sampling kernel does not compile, with either backend; the DFlash rows in
-  `results/a40/` come from a different A40 instance. EAGLE-3 tree settings under `triton` have a
-  verification step that grows with context (59 ms at 8K, 81 ms at 16K, against 39 and 41 ms on
-  the default backend), so the `triton` rows understate EAGLE-3 trees.
+  an environment separate from `.venv` that `scripts/setup.sh` does not create. It needs `ninja`
+  on `PATH`, and DFlash needs a CUDA 13 toolkit (`CUDA_HOME` and `PATH` pointing at it): with the
+  CUDA 12.8 toolkit its sampling kernel does not compile.
+- **Two drafter result sets that must not be mixed:** `results/a40_flashinfer/` (SGLang's default
+  attention backend; every drafter on the same 24 prompts per context, one instance) and
+  `results/a40/` (`triton`, 6 prompts, a different A40 instance). Greedy no-drafter
+  output differs between the two backends on 8 of 12 prompts, and `triton` has a slower
+  multi-token verification step (EAGLE-3 16-token tree 59 against 39 ms at 8K; DFlash 46 against
+  40 ms), so the `triton` rows understate every drafter that verifies more than a short chain.
+- **The 16K prompt set is not uniformly 16K:** `speed:throughput_16k` prompts are used untruncated
+  and one of the 24 is 33K tokens. Comparisons between drafters are paired per prompt, so this
+  affects the mean for a context, not the differences.
+- **The EAGLE-3 settings sweep** (`drafters_tune_*.jsonl`) ran with kernels compiled by the CUDA
+  12.8 toolkit and default sampling; the 24-prompt rows used CUDA 13.0 and
+  `sampling_backend=pytorch`. EAGLE-3 outputs and step times were identical under both toolkits.
 - **`kvoffload/kv_host_attn.py` (Triton kernel):** run on an A40 in bf16 and fp16. Not run on
   the GH200, with batch size above 1, or under the Triton interpreter.
 - **`kv_host_attn` default `nsplit`:** tuned for K/V in mapped host memory (about 4 programs
