@@ -34,9 +34,23 @@ What copy_on_demand and copy_prefetch do differently from hf_roundtrip_copy
     `tail_keep` are flushed D2H, in chunks of >= `flush_chunk`.
   * The GPU holds `num_slots` reusable staging buffers instead of one buffer
     per layer, so the KV footprint on the GPU is ~num_slots/num_layers of all_gpu.
-  * `resident_layers` keeps R layers fully on the GPU: this is the
-    offload-fraction knob for the break-even sweep. `resident_mode` picks
-    which R ("first" gives the prefetch pipeline slack, "last" gives none).
+  * `resident_layers` keeps R layers' history on the GPU: this is the
+    offload-fraction knob for the break-even sweep. `resident_mode` picks the
+    placement (copy_prefetch; zerocopy takes only the static ones):
+      first             layers 0..R-1, fixed (prefix split; gives the prefetch pipeline slack)
+      last              layers L-R..L-1, fixed (gives none)
+      interleaved       R layers spread evenly with layer 0 kept, fixed (resident_set()), so
+                        each offloaded layer's fetch hides behind the resident layers before it
+      rotate_fullcopy   rotation (Pie) with a full CPU copy. Every layer is offloaded, and the
+                        GPU holds R layers' history in buffers plus `num_slots` spare buffers.
+                        A layer held in CPU memory is fetched into a spare buffer ahead of its
+                        turn; when it runs, the layer that ran just before it (the one needed
+                        furthest away) gives up its buffer. Starts from the interleaved set.
+                        flush() keeps every layer's CPU copy current, so an evicted layer's
+                        GPU copy is simply dropped.
+      rotate_writeback  the same rotation, but each evicted layer's history is also written
+                        back whole to its host buffer, on a second stream; the next fetch into
+                        that GPU buffer, or of that layer, waits for the write-back.
 
 Host buffers are preallocated to `max_len` tokens per layer. Batch size 1 and
 full-attention targets (Qwen3, Llama) are required and checked.
@@ -68,6 +82,8 @@ class OffloadStats:
     suppressed_bytes: int = 0  # rejected KV that never crossed the link
     zc_read_bytes: int = 0     # zerocopy: bytes attention read in place from host memory
     boundaries: int = 0        # number of crop() calls (~ verify steps + 1)
+    swaps: int = 0             # rotation: layers brought back onto the GPU into a spare buffer
+    writeback_bytes: int = 0   # rotate_writeback: evicted layers' history written back to host
 
     def reset(self):
         for f in dataclasses.fields(self):
@@ -492,10 +508,31 @@ def restore_attention():
         _SPLIT_BASE["config"] = None
 
 
+RESIDENT_MODES = ("first", "last", "interleaved", "rotate_fullcopy", "rotate_writeback")
+ROTATE_MODES = ("rotate_fullcopy", "rotate_writeback")
+
+
+def resident_set(num_layers: int, resident_layers: int, mode: str) -> set:
+    """Return the indices of the layers, out of `num_layers`, whose history `mode` keeps in
+    GPU memory: `resident_layers` of them, clamped to [0, num_layers]. "interleaved" spreads
+    them evenly and keeps layer 0, so with R = L/2 the GPU holds layers 0, 2, 4, ... For the
+    rotation modes this is the set they start from. Raises ValueError for an unknown mode."""
+    if mode not in RESIDENT_MODES:
+        raise ValueError(f"resident_mode must be one of {RESIDENT_MODES}, not {mode!r}")
+    R = max(0, min(resident_layers, num_layers))
+    if mode == "first":
+        return set(range(R))
+    if mode == "last":
+        return set(range(num_layers - R, num_layers))
+    return {k * num_layers // R for k in range(R)}
+
+
 class OffloadedKVCache(Cache):
     """Target-model KV cache with host offload, layer-ahead prefetch through a
     ring of `num_slots` GPU staging buffers, and phase-aware prefetch at the
-    verify->draft boundary (DFlash calls crop() exactly at that boundary)."""
+    verify->draft boundary (DFlash calls crop() exactly at that boundary).
+    With a rotation `resident_mode`, the buffers are assigned per layer through
+    `slot_of_ordinal` instead of the fixed ring (see the module docstring)."""
 
     def __init__(
         self,
@@ -517,9 +554,14 @@ class OffloadedKVCache(Cache):
         prealloc: bool = False,
     ):
         num_layers, kv_heads, head_dim = _kv_geometry(config)
-        if resident_mode not in ("first", "last"):
-            raise ValueError("resident_mode must be 'first' or 'last'")
+        start = resident_set(num_layers, resident_layers, resident_mode)
         self.resident_mode = resident_mode
+        self.rotate = resident_mode in ROTATE_MODES
+        self.writeback = resident_mode == "rotate_writeback"
+        if self.rotate and zerocopy:
+            raise ValueError("rotation needs staged copying: use copy_prefetch, not zerocopy")
+        if self.rotate and num_slots < 1:
+            raise ValueError("rotation needs at least one spare buffer (num_slots >= 1)")
         self.zerocopy = zerocopy
         # zerocopy only: keep the tail in HBM and attend host prefix + HBM tail separately
         # (needs the "kv_split" attention function, see use_split_attention()).
@@ -540,8 +582,7 @@ class OffloadedKVCache(Cache):
         if self.is_cuda:
             torch.cuda.synchronize(self.device)  # previous generation is done with the pool
         layers, self.off_layers = [], []
-        R = self.resident_layers
-        resident = set(range(R)) if resident_mode == "first" else set(range(num_layers - R, num_layers))
+        resident = set() if self.rotate else start
         for i in range(num_layers):
             if i in resident:
                 layers.append(PreallocLayer(max_len) if prealloc else DynamicLayer())
@@ -552,7 +593,10 @@ class OffloadedKVCache(Cache):
         super().__init__(layers=layers)
 
         n_off = len(self.off_layers)
-        self.num_slots = 0 if zerocopy else (max(1, min(num_slots, n_off)) if n_off else 0)
+        if self.rotate:
+            self.num_slots = min(n_off, self.resident_layers + num_slots)
+        else:
+            self.num_slots = 0 if zerocopy else (max(1, min(num_slots, n_off)) if n_off else 0)
         shape = (max_len, self.bsz, kv_heads, head_dim)
         self.slot_k = [_pooled(("slot", s, "k", shape, dtype, str(self.device)),
                                lambda: torch.empty(shape, dtype=dtype, device=self.device))
@@ -565,6 +609,20 @@ class OffloadedKVCache(Cache):
         self.events = [None] * n_off
         self.issued = 0            # ordinals [0, issued) have a fetch in flight or done
         self.last_layer_idx = -1   # detects a new forward pass
+
+        # Rotation offloads every layer, so an ordinal is a layer index. `incoming` layers
+        # were fetched into a spare buffer and have not run yet; the other owners are held.
+        self.slot_of_ordinal, self.incoming, self.free_slots = {}, set(), []
+        self.last_run_ordinal = None
+        self.slot_writeback_done = [None] * self.num_slots
+        self.layer_writeback_done = [None] * n_off
+        self.writeback_stream = torch.cuda.Stream(self.device) if (self.is_cuda and self.writeback) else None
+        if self.rotate:
+            held = sorted(start)
+            for s, j in enumerate(held):
+                self.slot_of_ordinal[j] = s
+                self.slot_owner[s] = (j, 0)
+            self.free_slots = list(range(len(held), self.num_slots))
 
     # -- buffers ------------------------------------------------------------
     def _host_buffers(self, layer_idx):
@@ -585,8 +643,11 @@ class OffloadedKVCache(Cache):
         return (_pooled(("host", layer_idx, "k", shape, self.dtype, mode), alloc),
                 _pooled(("host", layer_idx, "v", shape, self.dtype, mode), alloc))
 
+    def _slot_index(self, ordinal):
+        return self.slot_of_ordinal[ordinal] if self.rotate else ordinal % self.num_slots
+
     def _slot_of(self, ordinal):
-        s = ordinal % self.num_slots
+        s = self._slot_index(ordinal)
         assert self.slot_owner[s][0] == ordinal, "slot ring out of sync"
         return self.slot_k[s], self.slot_v[s]
 
@@ -599,23 +660,38 @@ class OffloadedKVCache(Cache):
     def _issue_through(self, k):
         """Start H2D fetches for offloaded ordinals [issued, k). Safe because
         ordinal j reuses the slot of ordinal j - num_slots, whose attention is
-        already enqueued on the compute stream when this runs."""
+        already enqueued on the compute stream when this runs. Under rotation a
+        layer that holds a buffer only fetches its new tokens, and a layer that
+        needs a buffer waits for a spare one (freed when a fetched layer runs)."""
         k = min(k, len(self.off_layers))
         if self.zerocopy or self.issued >= k:
             return
         if self.is_cuda:
             self.side.wait_stream(torch.cuda.current_stream(self.device))
         while self.issued < k:
-            self._issue(self.issued)
+            j = self.issued
+            if self.rotate and j not in self.slot_of_ordinal and not self.free_slots:
+                break
+            self._issue(j)
             self.issued += 1
 
     def _issue(self, j):
         layer = self.off_layers[j]
-        s = j % self.num_slots
+        if self.rotate and j not in self.slot_of_ordinal:
+            s = self.free_slots.pop(0)
+            self.slot_of_ordinal[j] = s
+            self.incoming.add(j)
+            self.stats.swaps += 1
+        else:
+            s = self._slot_index(j)
         owner, valid = self.slot_owner[s]
         start = valid if owner == j else 0
         end = layer.host_len
         with _stream_ctx(self.side):
+            for ev in (self.slot_writeback_done[s], self.layer_writeback_done[j]):
+                if ev is not None:
+                    self.side.wait_event(ev)
+            self.slot_writeback_done[s] = self.layer_writeback_done[j] = None
             if self.is_cuda:
                 torch.cuda.nvtx.range_push(f"h2d L{layer.layer_idx}")
             if end > start:
@@ -630,6 +706,59 @@ class OffloadedKVCache(Cache):
                 torch.cuda.nvtx.range_pop()
         self.slot_owner[s] = (j, end)
 
+    # -- rotation ---------------------------------------------------------------
+    def _held(self):
+        """Rotation: number of layers whose history is held in a GPU buffer."""
+        return len(self.slot_of_ordinal) - len(self.incoming)
+
+    def _is_held(self, i, j):
+        return i is not None and i != j and i in self.slot_of_ordinal and i not in self.incoming
+
+    def _evict(self, j):
+        """Rotation: layer j, which has just run, gives up its buffer. The buffer holds
+        committed history only; j's tail, with any speculative block, stays on the GPU."""
+        s = self.slot_of_ordinal.pop(j)
+        n = self.slot_owner[s][1]
+        if self.writeback and n > 0:
+            layer = self.off_layers[j]
+            if self.is_cuda:
+                self.writeback_stream.wait_stream(torch.cuda.current_stream(self.device))
+            with _stream_ctx(self.writeback_stream):
+                layer.host_k[:n].copy_(self.slot_k[s][:n], non_blocking=True)
+                layer.host_v[:n].copy_(self.slot_v[s][:n], non_blocking=True)
+                if self.is_cuda:
+                    ev = torch.cuda.Event()
+                    ev.record(self.writeback_stream)
+                    self.slot_writeback_done[s] = self.layer_writeback_done[j] = ev
+            self.stats.writeback_bytes += 2 * _nbytes(self.slot_k[s][:n])
+        self.free_slots.append(s)
+
+    def _rotate_before(self, j):
+        """Rotation, just before layer j runs: if j was fetched into a spare buffer, it
+        joins the layers held on the GPU, and the layer that ran last (the one needed
+        furthest away) gives up its buffer, so the GPU holds R layers between uses."""
+        if j in self.incoming:
+            self.incoming.discard(j)
+            if self._held() > self.resident_layers and self._is_held(self.last_run_ordinal, j):
+                self._evict(self.last_run_ordinal)
+
+    def _fetch_now(self, j):
+        """Rotation: start the fetch of layer j, which was not fetched ahead, freeing the
+        buffer of the layer that ran last if no spare buffer is free. Raises RuntimeError
+        if no buffer can be freed."""
+        self._issue_through(j + 1)
+        if self.issued <= j and self._is_held(self.last_run_ordinal, j):
+            self._evict(self.last_run_ordinal)
+            self._issue_through(j + 1)
+        if self.issued <= j:
+            raise RuntimeError(f"rotation: no GPU buffer free for layer {self.off_layers[j].layer_idx}")
+
+    def _release_after_step(self):
+        """Rotation, at the verify -> draft boundary: if more than R layers hold a buffer,
+        the layer that ran last gives up its buffer."""
+        if self._held() > self.resident_layers and self._is_held(self.last_run_ordinal, None):
+            self._evict(self.last_run_ordinal)
+
     # -- Cache API ------------------------------------------------------------
     def update(self, key_states, value_states, layer_idx, *args, **kwargs):
         if layer_idx <= self.last_layer_idx:  # new forward without a crop() boundary
@@ -643,10 +772,15 @@ class OffloadedKVCache(Cache):
             return layer.update(key_states, value_states, *args, **kwargs)
 
         j = layer.ordinal
+        if self.rotate:
+            if self.issued <= j:
+                self._fetch_now(j)
+            self._rotate_before(j)
         self._issue_through(j + self.num_slots)
         if self.is_cuda and self.events[j] is not None:
             torch.cuda.current_stream(self.device).wait_event(self.events[j])
         keys, values = layer.update(key_states, value_states, *args, **kwargs)
+        self.last_run_ordinal = j
 
         if key_states.shape[-2] > self.prefill_flush_threshold:
             # Prefill: everything is accepted, so push it to host right away
@@ -670,6 +804,8 @@ class OffloadedKVCache(Cache):
             torch.cuda.nvtx.range_pop()
         self.issued = 0
         self.last_layer_idx = -1
+        if self.rotate:
+            self._release_after_step()
         if self.phase_prefetch:
             # Next verify starts at layer 0; the drafter runs first and never
             # touches the target cache, so fetch the first slots now.
@@ -677,7 +813,12 @@ class OffloadedKVCache(Cache):
 
     # -- reporting ------------------------------------------------------------
     def footprint(self) -> dict:
-        """Bytes of target KV in HBM vs host right now (staging slots included)."""
+        """Bytes of target KV in HBM vs host right now (staging slots included).
+        Rotation: history held in a GPU buffer counts as GPU-resident, and only the spare
+        buffers count as staging. kv_host_bytes counts every layer's history for
+        rotate_fullcopy and only the offloaded layers' history for rotate_writeback."""
+        if self.rotate:
+            return self._rotation_footprint()
         gpu = host = 0
         for layer in self.layers:
             if isinstance(layer, HostOffloadLayer):
@@ -693,6 +834,31 @@ class OffloadedKVCache(Cache):
             "kv_host_bytes": host,
             "staging_slot_bytes": slots,
             "offload_fraction": host / total if total else 0.0,
+            "resident_mode": self.resident_mode,
+            "zerocopy": self.zerocopy,
+            "prealloc": self.prealloc,
+        }
+
+    def _rotation_footprint(self) -> dict:
+        held = {j for j in self.slot_of_ordinal if j not in self.incoming}
+        gpu = offloaded = mirrored = 0
+        for layer in self.off_layers:
+            if not layer.is_initialized:
+                continue
+            history = 2 * _nbytes(layer.host_k[: layer.host_len])
+            gpu += _nbytes(layer.tail_k) + _nbytes(layer.tail_v)
+            if layer.ordinal in held:
+                gpu += history
+                mirrored += history
+            else:
+                offloaded += history
+        slot_bytes = _nbytes(self.slot_k[0]) + _nbytes(self.slot_v[0]) if self.num_slots else 0
+        total = gpu + offloaded
+        return {
+            "kv_gpu_bytes": gpu,
+            "kv_host_bytes": offloaded + (0 if self.writeback else mirrored),
+            "staging_slot_bytes": (self.num_slots - len(held)) * slot_bytes,
+            "offload_fraction": offloaded / total if total else 0.0,
             "resident_mode": self.resident_mode,
             "zerocopy": self.zerocopy,
             "prealloc": self.prealloc,

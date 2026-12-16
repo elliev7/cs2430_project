@@ -54,6 +54,10 @@ def load_runs(patterns):
     df = pd.concat([pd.read_json(f, lines=True) for f in files], ignore_index=True)
     df["arm"] = df["arm"].map(canonical)
     df = df[df.arm.isin(["all_gpu", "copy_prefetch"])].copy()
+    other = sorted(set(df["resident_mode"].dropna()) - {"first"}) if "resident_mode" in df else []
+    if other:
+        raise SystemExit(f"analyze.py models the prefix split (resident_mode 'first') only; "
+                         f"these runs also hold {other}: pass prefix-split runs only")
     df["mode"] = np.where(df.block_size == 1, "ordinary", "speculative")
     df["tau"] = df["mean_accept"].fillna(1.0)
     df.loc[df["mode"] == "ordinary", "tau"] = 1.0
