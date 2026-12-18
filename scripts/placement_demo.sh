@@ -22,7 +22,8 @@
 #
 # `view` runs on a laptop while `run` is going on the GPU machine. Every EVERY seconds (10) it
 # fetches that machine's demo rows and link benchmark over ssh, draws the figure locally into
-# OUT and prints the table; on macOS it opens the figure once. It needs only a working ssh
+# OUT and prints the table. It opens the figure once, in Zed if its `zed` command is installed
+# and otherwise with the system viewer; OPEN=<command> picks another, OPEN= none. It needs only a working ssh
 # login, given as the arguments ssh takes:
 #   bash scripts/placement_demo.sh view /cs2430_project root@HOST -p PORT -i ~/.ssh/KEY
 set -euo pipefail
@@ -82,6 +83,7 @@ EOF
     remote=$2; shift 2
     SRC="$OUT/pulled"
     opened=""
+    viewer=${OPEN-$(command -v zed || command -v open || command -v xdg-open || true)}
     while true; do
       rm -rf "$SRC.new"; mkdir -p "$SRC.new"
       if ssh -o BatchMode=yes -o ConnectTimeout=10 "$@" \
@@ -89,8 +91,8 @@ EOF
            | tar xf - -C "$SRC.new" 2>/dev/null && compgen -G "$SRC.new/placement_demo_*" >/dev/null; then
         rm -rf "$SRC"; mv "$SRC.new" "$SRC"
         figure || true
-        if [[ -z $opened && -f "$OUT/fig_placement_results.png" && $(uname) == Darwin ]]; then
-          open "$OUT/fig_placement_results.png"; opened=1
+        if [[ -z $opened && -n $viewer && -f "$OUT/fig_placement_results.png" ]]; then
+          $viewer "$OUT/fig_placement_results.png"; opened=1
         fi
       else
         echo "$(date +%T) nothing fetched: no demo rows in $remote/results yet, or the ssh login failed"
