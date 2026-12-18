@@ -18,7 +18,8 @@ nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
 
 if [[ ! -x .venv/bin/python ]]; then
   python3 -m venv .venv 2>/dev/null || {
-    sudo apt-get update -y && sudo apt-get install -y python3-venv
+    SUDO=""; [[ $EUID -eq 0 ]] || SUDO=sudo   # container rentals log in as root and have no sudo
+    $SUDO apt-get update -y && $SUDO apt-get install -y python3-venv
     python3 -m venv .venv
   }
 fi

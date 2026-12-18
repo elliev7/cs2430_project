@@ -9,18 +9,31 @@ speculative decoding change what, when and how KV is transferred? Setup: Qwen3-8
 the DFlash block-16 drafter, measured on L40S and A40 (PCIe) and GH200 (NVLink-C2C).
 The agenda and its scope rules are in [CLAUDE.md](CLAUDE.md).
 
+## What was run where
+
+| Machine | What ran | When | Rows |
+|---|---|---|---|
+| L40S (AWS g6e.2xlarge, PCIe) | Offload-budget sweep: prefix split, R = 36 to 0, ordinary and speculative, 8K and 16K, six prompts | 2026-11-05 | `results/l40s/midterm_*.jsonl` |
+| L40S | Placement comparison: prefix split, interleaved and both rotations at 16K, two and three buffers | 2026-12 | `results/l40s/placement_16k/` |
+| GH200 (Lambda, NVLink-C2C) | The same budget sweep; zero-copy against staged copying at 8K, 16K and 32K; step profile; link and in-kernel read bandwidth | 2026-11 | `results/gh200/` |
+| A40 (RunPod, PCIe) | Correctness of every arm on CUDA; the once-per-byte attention path, preallocation and the host-reading kernel, timed with KV in GPU memory | 2026-11-15 | `results/a40/` |
+| A40 (RunPod) | Drafter comparison in SGLang with the whole cache on the GPU: no drafter, EAGLE-3 chain and trees, DFlash, 24 prompts per context | 2026-12-14 and 15 | `results/a40_flashinfer/` |
+
+The GH200 runs predate the placement modes, the once-per-byte attention path, preallocation
+and the graph-captured forward, so none of those has been timed on a GH200.
+
 ## Where things are
 
 | Folder | What it holds |
 |---|---|
 | `kvoffload/` | The library. `cache.py` has the KV cache arms listed below; `hostmem.py` maps pinned host memory into the GPU; `gqa_attn.py`, `kv_host_attn.py` and `step_opt.py` are the attention and step-time variants; `tiny.py` builds tiny random models for CPU tests. |
-| `experiments/` | Drivers that run on a GPU and write result rows: `run_arms.py` (the main sweep), `profile_step.py`, `measure_layers.py`, `linkbench.py`, `sm_read_bench.py`, `bench_kv_host_attn.py`. |
-| `scripts/` | Shell pipelines that chain the drivers: `setup.sh`, `run_all.sh` (midterm sweep), `followups.sh` (GH200 follow-ups), `runpod_measure.sh`, `job.sh`. |
-| `analysis/` | Cost models and figure builders, no GPU needed: `analyze.py`, `simulate.py` (copy versus zero-copy), `cpu_model.py`, and the report figure scripts. |
+| `experiments/` | Drivers that run on a GPU and write result rows: `run_arms.py` (the main sweep), `profile_step.py`, `measure_layers.py`, `linkbench.py`, `sm_read_bench.py`, `bench_kv_host_attn.py`, and `run_drafters.py` (drafters in SGLang, no offloading). |
+| `scripts/` | Shell pipelines that chain the drivers: `setup.sh`, `run_all.sh` (budget sweep), `followups.sh` (GH200 and A40 follow-ups), `run_drafters.sh` (drafter comparison), `runpod_measure.sh`, `job.sh`. |
+| `analysis/` | Cost models and figure builders, no GPU needed: `analyze.py` (the pipeline model and the budget tables), `fig_budget_both.py`, `fig_placement.py`, `report_figs.py`, `fig_drafters.py`, `simulate.py` (copy versus zero-copy), `cpu_model.py`. |
 | `simulator/` | CPU replay of DFlash rounds with KV placement and host-to-GPU copies, calibrated against the GH200 results. See [docs/dflash_simulator.md](docs/dflash_simulator.md). |
 | `tests/` | CPU tests for all of the above. |
-| `results/` | Archived measurements by machine: `l40s/`, `gh200/`, `a40/`. Fresh runs write to the top of `results/`. |
-| `figures/` | Generated figures by machine: `l40s/`, `gh200/`. |
+| `results/` | Archived measurements by machine: `l40s/`, `gh200/`, `a40/`, `a40_flashinfer/`. Fresh runs write to the top of `results/`. |
+| `figures/` | Generated figures by machine: `l40s/`, `gh200/`, `a40/`, `a40_flashinfer/`. |
 | `docs/` | Midterm report, slides, GPU runbook, result write-ups, literature review, task specs and reviews. |
 | `archive/` | Finished off-agenda work, kept for reference. See [archive/README.md](archive/README.md). |
 
@@ -64,10 +77,31 @@ python -m tests.test_kvoffload        # correctness: every arm matches the all-G
 Everything is run as a module from the repo root, for example
 `python -m experiments.run_arms --help` or `python -m analysis.simulate --help`.
 
+## Rebuilding the report's numbers from the archived rows (no GPU)
+
+Each command reads rows under `results/` and takes a few seconds. `--out` keeps the tracked
+figures untouched.
+
+| Command | What it rebuilds |
+|---|---|
+| `python -m analysis.fig_budget_both --out /tmp/budget` | The offload-budget figure (both machines, 8K and 16K) and the measured budgets it prints: 0.03 and 0.58 on the L40S at 8K, 0.99 for speculative decoding on the GH200. |
+| `python -m analysis.analyze --runs results/l40s/midterm_8k.jsonl --linkbench "results/l40s/linkbench_*.csv" --out /tmp/l40s_8k` | `tables.md` with the model inputs (step times, tokens per step), budgets, and model against measurement for one machine and context. |
+| `python -m analysis.fig_placement --out /tmp/placement` | The placement comparison at 16K on the L40S (prefix split, interleaved, both rotations) from `results/l40s/placement_16k/`, with the overhead table it prints: 1.58, 1.19, 1.43 and 1.18 for speculative decoding at half the cache offloaded. |
+| `python -m analysis.report_figs` | The GH200 transfer-method figures: host-read bandwidth by access pattern, the step profile, zero-copy against staged copying by context. Writes to `figures/gh200/figs_report/`. |
+| `python -m analysis.fig_drafters --results results/a40_flashinfer --out /tmp/drafters` | The drafter table and figure. Add `--divergence results/a40_flashinfer/none_logprobs_*.jsonl` for where outputs first differ. |
+| `python -m tests.test_kvoffload` | Every arm and placement against the all-GPU cache on a tiny random model, including rollback of rejected tokens and the rotation traffic counts. |
+
+`fig_placement` also takes `--runs` with any `run_arms` output and `--watch SECONDS`, which
+redraws the figure while a run is still writing rows.
+
 ## Running on a GPU machine
 
 `bash scripts/setup.sh`, then `bash scripts/run_all.sh` or `bash scripts/followups.sh`.
 The full procedure is in [docs/runbook.md](docs/runbook.md).
+
+The drafter comparison needs a second environment with SGLang 1.0.0:
+`PY_SGLANG=/path/to/sglang-venv/bin/python bash scripts/run_drafters.sh`. Its header lists the
+stages and the settings that produced `results/a40_flashinfer/`.
 
 ## Results and write-ups
 
@@ -83,9 +117,18 @@ Restrictions the code does not check, and paths that have not been run. Restrict
 checked (batch size 1, full-attention targets, `max_len` overflow, arms that CUDA graphs reject)
 raise an error and are not listed here.
 
-- **Nothing GPU-side has been run since the 2026-12-12 restructure and arm rename.** The CPU
-  tests pass; the experiment drivers, the shell pipelines and the Triton kernel have not been
-  run in the new layout.
+- **GPU runs since the 2026-12-12 restructure and arm rename:** the SGLang drafter comparison
+  on an A40 (`experiments/run_drafters.py`, rows in `results/a40_flashinfer/`) and the L40S
+  placement comparison (`experiments/run_arms.py`, rows in `results/l40s/placement_16k/`).
+  `scripts/run_all.sh`,
+  `scripts/followups.sh`, `experiments/profile_step.py` and the Triton kernel have not been run
+  from the new layout; their archived rows come from the flat layout and use the old arm names.
+- **Placement modes (`interleaved`, `rotate_fullcopy`, `rotate_writeback`):** run on an L40S
+  only.
+- **`--attn dflash_gqa_fold`, `--prealloc`, `--compile` and `--cuda-graph`:** timed on an A40 with
+  the KV in GPU memory. With offloaded layers, only `--attn dflash_gqa_fold` was timed, on one
+  16K prompt (`results/a40/profile_gqa_16k.jsonl`); `--cuda-graph` with `zerocopy` has not been
+  timed. None has run on a GH200.
 - **Drafter comparison in SGLang (`scripts/run_drafters.sh`):** run on A40s only, SGLang 1.0.0, in
   an environment separate from `.venv` that `scripts/setup.sh` does not create. It needs `ninja`
   on `PATH`, and DFlash needs a CUDA 13 toolkit (`CUDA_HOME` and `PATH` pointing at it): with the
