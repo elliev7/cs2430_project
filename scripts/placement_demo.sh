@@ -6,6 +6,7 @@
 #   bash scripts/placement_demo.sh plot    # draw the figure once and print the overhead table
 #   bash scripts/placement_demo.sh rows    # print the logged rows as a table
 #   bash scripts/placement_demo.sh clean   # delete the demo's rows
+#   bash scripts/placement_demo.sh view REPO_ON_GPU_MACHINE SSH_ARGS...   # on a laptop, see below
 #
 # `run` takes N prompts from SPEED-Bench at 16K context and, for each placement, measures
 # all_gpu and copy_prefetch with LAYERS of the 36 layers' KV kept on the GPU (18 = half
@@ -18,6 +19,12 @@
 # Settings, as environment variables: N=1  LAYERS=18  SLOTS=2  BLOCKS=1,16
 #   MODES="first interleaved rotate_writeback rotate_fullcopy"  OUT=/tmp/demo
 # The figure's link bound needs results/linkbench_*.csv (python -m experiments.linkbench).
+#
+# `view` runs on a laptop while `run` is going on the GPU machine. Every EVERY seconds (10) it
+# fetches that machine's demo rows and link benchmark over ssh, draws the figure locally into
+# OUT and prints the table; on macOS it opens the figure once. It needs only a working ssh
+# login, given as the arguments ssh takes:
+#   bash scripts/placement_demo.sh view /cs2430_project root@HOST -p PORT -i ~/.ssh/KEY
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,14 +34,14 @@ SLOTS=${SLOTS:-2}
 BLOCKS=${BLOCKS:-1,16}
 MODES=${MODES:-"first interleaved rotate_writeback rotate_fullcopy"}
 OUT=${OUT:-/tmp/demo}
-ROWS="results/placement_demo_*.jsonl*"
+SRC=results
 
 [[ -x .venv/bin/python ]] && source .venv/bin/activate
 
 figure() {
   local link=()
-  compgen -G "results/linkbench_*.csv" >/dev/null && link=(--linkbench "results/linkbench_*.csv")
-  python -m analysis.fig_placement --runs "$ROWS" --num-slots "$SLOTS" --out "$OUT" ${link[@]+"${link[@]}"} "$@"
+  compgen -G "$SRC/linkbench_*.csv" >/dev/null && link=(--linkbench "$SRC/linkbench_*.csv")
+  python -m analysis.fig_placement --runs "$SRC/placement_demo_*.jsonl*" --num-slots "$SLOTS" --out "$OUT" ${link[@]+"${link[@]}"} "$@"
 }
 
 case "${1:-}" in
@@ -69,6 +76,26 @@ cols = ["arm", "resident_mode", "block_size", "prompt_tokens", "tpot_ms", "mean_
 print(d.reindex(columns=cols).round(2).to_string(index=False))
 EOF
     ;;
-  clean) rm -fv $ROWS ;;
+  clean) rm -fv results/placement_demo_*.jsonl* ;;
+  view)
+    [[ $# -ge 3 ]] || { echo "usage: $0 view REPO_ON_GPU_MACHINE SSH_ARGS...   e.g. view /cs2430_project root@HOST -p PORT"; exit 1; }
+    remote=$2; shift 2
+    SRC="$OUT/pulled"
+    opened=""
+    while true; do
+      rm -rf "$SRC.new"; mkdir -p "$SRC.new"
+      if ssh -o BatchMode=yes -o ConnectTimeout=10 "$@" \
+           "cd '$remote/results' && tar cf - \$(ls placement_demo_*.jsonl* linkbench_*.csv 2>/dev/null)" \
+           | tar xf - -C "$SRC.new" 2>/dev/null && compgen -G "$SRC.new/placement_demo_*" >/dev/null; then
+        rm -rf "$SRC"; mv "$SRC.new" "$SRC"
+        figure || true
+        if [[ -z $opened && -f "$OUT/fig_placement_results.png" && $(uname) == Darwin ]]; then
+          open "$OUT/fig_placement_results.png"; opened=1
+        fi
+      else
+        echo "$(date +%T) nothing fetched: no demo rows in $remote/results yet, or the ssh login failed"
+      fi
+      sleep "${EVERY:-10}"
+    done ;;
   *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
