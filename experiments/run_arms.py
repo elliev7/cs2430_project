@@ -43,7 +43,7 @@ def load_prompts(name, n):
         from datasets import load_dataset
 
         ds = load_dataset("nvidia/SPEED-Bench", name=name.split(":", 1)[1], split="test")
-        ds = ds.shuffle(seed=0)
+        ds = ds.shuffle(seed=0, keep_in_memory=True)
         rows = []
         for row in ds:
             turns = row.get("turns") or []
