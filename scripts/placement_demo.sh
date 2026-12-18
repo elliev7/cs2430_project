@@ -8,9 +8,10 @@
 #   bash scripts/placement_demo.sh clean   # delete the demo's rows
 #
 # `run` takes N prompts from SPEED-Bench at 16K context and, for each placement, measures
-# all_gpu and copy_prefetch with LAYERS of the 36 layers' KV kept on the GPU, in ordinary
+# all_gpu and copy_prefetch with LAYERS of the 36 layers' KV kept on the GPU (18 = half
+# offloaded; LAYERS="18 27 9" adds a quarter and three quarters, for curves), in ordinary
 # (block size 1) and speculative (block size 16) decoding. Each placement runs in its own
-# process and writes results/placement_demo_<placement>.jsonl when it finishes (rows of the
+# process and writes results/placement_demo_<placement>_r<layers>.jsonl when it finishes (rows of the
 # placement in progress are in <file>.part). A finished placement is skipped, so after an
 # interruption `run` redoes only the placement that was cut off and the ones after it.
 #
@@ -38,16 +39,19 @@ figure() {
 
 case "${1:-}" in
   run)
+    for LAYER in $LAYERS; do
     for mode in $MODES; do
-      out="results/placement_demo_$mode.jsonl"
+      out="results/placement_demo_${mode}_r$LAYER.jsonl"
+      [[ $LAYER == 18 && -s "results/placement_demo_$mode.jsonl" ]] && out="results/placement_demo_$mode.jsonl"
       if [[ -s "$out" ]]; then echo "== $mode: $out has rows, skipping (clean to rerun)"; continue; fi
       rm -f "$out.part"
-      echo "== $mode: $N prompt(s), $LAYERS of 36 layers on the GPU, $SLOTS buffers, block sizes $BLOCKS"
+      echo "== $mode: $N prompt(s), $LAYER of 36 layers on the GPU, $SLOTS buffers, block sizes $BLOCKS"
       PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -m experiments.run_arms \
         --dataset speed:throughput_16k --max-samples "$N" --max-new-tokens 256 \
         --arms all_gpu,copy_prefetch --prealloc --block-sizes "$BLOCKS" \
-        --resident-mode "$mode" --resident-layers "$LAYERS" --num-slots "$SLOTS" --out "$out.part"
+        --resident-mode "$mode" --resident-layers "$LAYER" --num-slots "$SLOTS" --out "$out.part"
       mv "$out.part" "$out"
+    done
     done
     figure ;;
   watch) figure --watch 10 ;;
