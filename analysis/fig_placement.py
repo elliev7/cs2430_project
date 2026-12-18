@@ -51,6 +51,8 @@ def load(patterns) -> pd.DataFrame:
         if os.path.getsize(path) == 0:
             continue
         d = pd.read_json(path, lines=True)
+        if "resident_mode" not in d.columns:
+            continue
         d["arm"] = d.arm.map(canonical)
         base = d[d.arm == "all_gpu"].groupby(["block_size", "prompt_idx"]).agg(
             base_tpot_ms=("tpot_ms", "mean"), base_tau=("mean_accept", "mean")).reset_index()
