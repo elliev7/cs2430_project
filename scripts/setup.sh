@@ -34,6 +34,12 @@ git -C .deps/dflash fetch -q origin || true
 git -C .deps/dflash checkout -q "$DFLASH_COMMIT"
 pip install -q -e ".deps/dflash[local]"          # torch, transformers, datasets (pinned by DFlash)
 pip install -q pandas matplotlib tabulate         # analyze.py
+pip install -q ninja                              # builds the zero-copy extension (kvoffload/hostmem.py)
+
+if ! command -v nvcc >/dev/null && [[ ! -x "${CUDA_HOME:-/usr/local/cuda}/bin/nvcc" ]]; then
+  echo "WARNING: nvcc not found. The zerocopy arm and tests.test_kvoffload need the CUDA compiler;"
+  echo "         all_gpu and the copy arms run without it. If a toolkit is installed, set CUDA_HOME to it."
+fi
 
 python - <<'EOF'
 import torch, transformers
